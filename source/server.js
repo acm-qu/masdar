@@ -21,6 +21,12 @@ const app = express();
 app.use(express.json());
 app.use(cookieParser());
 
+// Block direct static access to the login/admin view shells so they can only be
+// reached through the routed /login and /admin paths below (the latter is JWT-gated).
+app.get(['/views/admin.html', '/views/login.html'], (req, res) => {
+  res.redirect(req.path === '/views/admin.html' ? '/admin' : '/login');
+});
+
 // Serve static frontend files
 app.use(express.static(path.join(__dirname, 'public', 'frontend')));
 
