@@ -7,6 +7,10 @@ RewriteEngine On
 RewriteCond %{HTTPS} !=on
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 
+# Old course links shared in WhatsApp groups: /views/courseDetail.html?code=CMPS%20251 → /c/CMPS%20251
+RewriteCond %{QUERY_STRING} (?:^|&)code=([^&]+)
+RewriteRule ^views/courseDetail\.html$ /c/%1? [R=301,L,NE]
+
 # Page routes that used to be served by Express
 RewriteRule ^login/?$ views/login.html [L]
 RewriteRule ^admin/?$ views/admin.html [L]

@@ -30,6 +30,11 @@ app.use('/api/admin', adminRouter);
 // mimic that so `npm run dev` works without a web server.
 if (process.env.NODE_ENV !== 'production') {
   const frontend = path.join(__dirname, 'public', 'frontend');
+  // Same redirect deploy/htaccess does in production for old shared course links.
+  app.get('/views/courseDetail.html', (req, res) => {
+    const code = String(req.query.code || '').replace(/\s+/g, '').toUpperCase();
+    res.redirect(301, code ? `/c/${encodeURIComponent(code)}` : '/');
+  });
   app.get(['/views/admin.html', '/views/login.html'], (req, res) => {
     res.redirect(req.path === '/views/admin.html' ? '/admin' : '/login');
   });
