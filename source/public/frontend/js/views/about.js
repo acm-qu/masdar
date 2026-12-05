@@ -1,6 +1,5 @@
 import { html } from '../html.js';
 import { t } from '../i18n.js';
-import { wordmark } from '../shell.js';
 
 // /about
 export function render() {
@@ -9,7 +8,6 @@ export function render() {
       <header class="page-head">
         <h1 class="page-title">${t('about.title')}</h1>
       </header>
-      <div class="about-mark" aria-hidden="true">${wordmark()}</div>
       <p class="lead">${t('about.intro')}</p>
       <div class="about-sections" data-stagger>
         <section>

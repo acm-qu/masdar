@@ -119,7 +119,14 @@ function results(q, sort, courses, files, byCode) {
     }
     const [before, after = ''] = t('search.hint', { code: '\u0000' }).split('\u0000');
     const [, punct = '', rest = ''] = /^([,.،؛:]*)([\s\S]*)$/.exec(after);
-    return html`<p class="search-hint">${before}<span class="nowrap"><bdi class="code" dir="ltr">CMPS&nbsp;251</bdi>${punct}</span>${rest}</p>`;
+    // Not a dead end: suggest the courses with the most files.
+    const popular = [...courses].filter((c) => c.resourceCount > 0).sort((a, b) => b.resourceCount - a.resourceCount).slice(0, 6);
+    return html`<p class="search-hint">${before}<span class="nowrap"><bdi class="code" dir="ltr">CMPS&nbsp;251</bdi>${punct}</span>${rest}</p>
+      ${popular.length ? html`<section class="result-group" aria-labelledby="r-popular">
+        <h2 id="r-popular" class="group-label">${t('search.popular')}</h2>
+        <ul class="course-list" role="list" data-stagger>${popular.map((c) => html`<li><a class="course-link" href="${href(`/c/${encodeURIComponent(normCode(c.courseCode))}`)}">
+          ${code(c.courseCode)}<span class="name">${c.courseName}</span><span class="meta">${plural('files', c.resourceCount)}</span>${chevron(16)}</a></li>`)}</ul>
+      </section>` : ''}`;
   }
 
   const tokens = tokensOf(q);

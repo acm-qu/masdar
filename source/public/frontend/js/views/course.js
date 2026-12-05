@@ -33,7 +33,8 @@ export async function render({ params, query }) {
 
   const files = [...resources].sort((a, b) =>
     (b.helpful || 0) - (a.helpful || 0) || (b.year || 0) - (a.year || 0) || new Date(b.uploadDate) - new Date(a.uploadDate));
-  const deptCourses = courses.filter((x) => x.department === course.department && x.resourceCount > 0);
+  // The department's courses with files, plus this one even before its first file.
+  const deptCourses = courses.filter((x) => x.department === course.department && (x.resourceCount > 0 || normCode(x.courseCode) === c));
   const deptHref = course.college && course.department
     ? href(`/archive/${slug(course.college)}/${slug(course.department)}`) : href('/archive');
 
