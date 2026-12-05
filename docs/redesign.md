@@ -48,7 +48,9 @@ Old links keep working: `/views/courseDetail.html?code=X` → `/c/X`, `/submit` 
 3. Contribute (share a file, request a course) and About. **Done.** A file can only be
    shared for a course already on Masdar (approved or in review); adding the course in the
    same form stays with the later branch.
-4. Admin console with decline reasons and the reports queue.
+4. Admin console with decline reasons and the reports queue. **Done.** Sign-in stays a single
+   moderator password (no accounts); the console is English only; decline reasons are kept for
+   moderators until email answers arrive with the later branch.
 5. Clean-up of the old frontend, accessibility pass, docs.
 
 Previews run locally (dev server + `postgres:9.6` container); this branch is not deployed to
@@ -58,7 +60,7 @@ submit page.
 ## Deploying (when the redesign is approved)
 
 1. Run `source/scripts/schema.sql` on the production database **before** the new code starts.
-   It adds `resources.helpful` and the `reports` table; the new code reads `helpful` in every
+   It adds `resources.helpful`, `courses.created_at`, and the `reports` and `declines` tables; the new code reads `helpful` in every
    resource query and the static rebuild, so the old schema would make them fail. The script
    is safe to run twice.
 2. Deploy the code, then run `node scripts/cron.js hourly` once to rebuild the static data.
