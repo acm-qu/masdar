@@ -42,8 +42,9 @@ Old links keep working: `/views/courseDetail.html?code=X` → `/c/X`, `/submit` 
 
 ## Milestones (pushed after each)
 
-1. Foundation: tokens, themes, language and direction, motion, app shell, Home.
-2. Course page, search, archive, saved, share, helpful, report.
+1. Foundation: tokens, themes, language and direction, motion, app shell, Home. **Done.**
+2. Course page, search, archive, saved, share, helpful, report. **Done.** Helpful
+   counts in the static data refresh hourly; a device adds its own not-yet-counted vote.
 3. Contribute (share a file, request a course) and About.
 4. Admin console with decline reasons and the reports queue.
 5. Clean-up of the old frontend, accessibility pass, docs.
