@@ -3,7 +3,7 @@ import { lang } from './i18n.js';
 // Qatar University colleges and their departments. Stored values stay in English (as they
 // are in the database); Arabic is only used for display. The submit forms use this list too.
 export const COLLEGES = {
-  'College of Arts and Sciences': {
+  'College of Arts and Sciences': { icon: 'flask',
     ar: 'كلية الآداب والعلوم',
     departments: {
       'Arabic Language Department': 'اللغة العربية',
@@ -18,7 +18,7 @@ export const COLLEGES = {
       'Social Sciences Department': 'العلوم الاجتماعية',
     },
   },
-  'College of Business and Economics': {
+  'College of Business and Economics': { icon: 'briefcase',
     ar: 'كلية الإدارة والاقتصاد',
     departments: {
       'Accounting and Information Systems Department': 'المحاسبة ونظم المعلومات',
@@ -26,7 +26,7 @@ export const COLLEGES = {
       'Management and Marketing Department': 'الإدارة والتسويق',
     },
   },
-  'College of Education': {
+  'College of Education': { icon: 'cap',
     ar: 'كلية التربية',
     departments: {
       'Educational Sciences Department': 'العلوم التربوية',
@@ -35,7 +35,7 @@ export const COLLEGES = {
       'Art Education Department': 'التربية الفنية',
     },
   },
-  'College of Engineering': {
+  'College of Engineering': { icon: 'gear',
     ar: 'كلية الهندسة',
     departments: {
       'Architecture and Urban Planning Department': 'العمارة والتخطيط العمراني',
@@ -47,7 +47,7 @@ export const COLLEGES = {
       'Mechanical and Industrial Engineering Department': 'الهندسة الميكانيكية والصناعية',
     },
   },
-  'College of Health Sciences': {
+  'College of Health Sciences': { icon: 'pulse',
     ar: 'كلية العلوم الصحية',
     departments: {
       'Biomedical Sciences Department': 'العلوم الطبية الحيوية',
@@ -56,7 +56,7 @@ export const COLLEGES = {
       'Human Nutrition Department': 'التغذية البشرية',
     },
   },
-  'College of Law': {
+  'College of Law': { icon: 'scales',
     ar: 'كلية القانون',
     departments: {
       'Private Law Department': 'القانون الخاص',
@@ -64,14 +64,14 @@ export const COLLEGES = {
       'Legal Skills Department': 'المهارات القانونية',
     },
   },
-  'College of Medicine': {
+  'College of Medicine': { icon: 'stethoscope',
     ar: 'كلية الطب',
     departments: {
       'Basic Medical Sciences Department': 'العلوم الطبية الأساسية',
       'Population Medicine Department': 'طب المجتمع',
     },
   },
-  'College of Pharmacy': {
+  'College of Pharmacy': { icon: 'capsule',
     ar: 'كلية الصيدلة',
     departments: {
       'Clinical Pharmacy and Pharmacy Practice Department': 'الصيدلة السريرية والممارسة الصيدلانية',
@@ -82,7 +82,7 @@ export const COLLEGES = {
       'Pharmaceutics Department': 'الصيدلانيات',
     },
   },
-  'College of Sharia and Islamic Studies': {
+  'College of Sharia and Islamic Studies': { icon: 'crescent',
     ar: 'كلية الشريعة والدراسات الإسلامية',
     departments: {
       'Islamic Jurisprudence Department': 'الفقه وأصوله',
@@ -90,9 +90,9 @@ export const COLLEGES = {
       'Foundations of Islam Department': 'أصول الدين',
     },
   },
-  'College of Nursing': { ar: 'كلية التمريض', departments: { 'Nursing Department': 'التمريض' } },
-  'College of Dental Medicine': { ar: 'كلية طب الأسنان', departments: { 'Dental Medicine Department': 'طب الأسنان' } },
-  'College of Sport Sciences': {
+  'College of Nursing': { icon: 'cross', ar: 'كلية التمريض', departments: { 'Nursing Department': 'التمريض' } },
+  'College of Dental Medicine': { icon: 'tooth', ar: 'كلية طب الأسنان', departments: { 'Dental Medicine Department': 'طب الأسنان' } },
+  'College of Sport Sciences': { icon: 'trophy',
     ar: 'كلية علوم الرياضة',
     departments: { 'Sports Coaching Department': 'التدريب الرياضي', 'Sports Management Department': 'الإدارة الرياضية' },
   },

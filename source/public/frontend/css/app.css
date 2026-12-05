@@ -784,7 +784,7 @@ dialog.sheet.closing, dialog.sheet.closing::backdrop { animation: m-fade var(--t
   border: 1px solid var(--rule-strong); background: var(--surface); color: var(--ink); font: inherit; font-size: 15px;
   transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
 }
-.cp-button > svg { color: var(--ink-2); }
+.cp-icon { display: flex; flex: none; color: var(--accent-text); }
 .cp-button:hover { background: var(--sunken); }
 .cp-button[aria-expanded="true"] { border-color: var(--accent); }
 .cp-caret { display: flex; color: var(--ink-3); transform: rotate(90deg); transition: transform var(--t-mid) var(--ease); }
@@ -798,12 +798,13 @@ dialog.sheet.closing, dialog.sheet.closing::backdrop { animation: m-fade var(--t
 }
 .cp-list:focus { outline-color: var(--float-border); }
 .cp-list [role="option"] {
-  min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 12px;
+  min-height: 44px; display: flex; align-items: center; gap: 12px; padding: 8px 12px;
   border-radius: var(--radius-2); cursor: pointer; font-size: 15px;
 }
 .cp-list [role="option"].active, .cp-list [role="option"]:hover { background: var(--sunken); }
 .cp-list [role="option"][aria-selected="true"] { font-weight: 600; }
-.cp-check { display: flex; color: var(--accent); visibility: hidden; }
+.cp-name { flex: 1 1 auto; }
+.cp-check { display: flex; color: var(--accent); visibility: hidden; margin-inline-start: 8px; }
 .cp-list [aria-selected="true"] .cp-check { visibility: visible; }
 .cp-skel { width: 168px; height: 44px; border-radius: 999px; }
 .filter-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 16px; padding: 10px 14px; border-radius: var(--radius-2); background: var(--accent-tint); color: var(--ink); font-size: var(--small-size); }

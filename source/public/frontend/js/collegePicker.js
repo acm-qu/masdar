@@ -1,7 +1,7 @@
 import { html } from './html.js';
 import { icon } from './icons.js';
 import { t } from './i18n.js';
-import { collegeName } from './qu.js';
+import { collegeName, COLLEGES } from './qu.js';
 import { getCollege, setCollege } from './store.js';
 
 // College filter under Home's search: a button that opens a styled list (a "select-only
@@ -22,15 +22,16 @@ export function collegePicker(courses) {
   const current = currentCollege(courses);
   const list = ['', ...collegesWithFiles(courses)];
   const label = (c) => (c ? collegeName(c) : t('home.allColleges'));
+  const mark = (c) => icon(COLLEGES[c]?.icon || 'colleges', 20);
   return html`
     <div class="college-picker" data-college-picker>
       <span id="cp-label" class="sr-only">${t('home.college')}</span>
       <button type="button" class="cp-button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="cp-label cp-value">
-        ${icon('archive', 18)}<span id="cp-value">${label(current)}</span><span class="cp-caret" aria-hidden="true">${icon('chevron', 16)}</span>
+        <span class="cp-icon">${mark(current)}</span><span id="cp-value">${label(current)}</span><span class="cp-caret" aria-hidden="true">${icon('chevron', 16)}</span>
       </button>
       <ul class="cp-list" role="listbox" tabindex="-1" aria-labelledby="cp-label" hidden>
         ${list.map((c, i) => html`<li id="cp-opt-${i}" role="option" data-value="${c}" aria-selected="${String((c || null) === current)}">
-          <span>${label(c)}</span><span class="cp-check" aria-hidden="true">${icon('check', 18)}</span></li>`)}
+          <span class="cp-icon">${mark(c)}</span><span class="cp-name">${label(c)}</span><span class="cp-check" aria-hidden="true">${icon('check', 18)}</span></li>`)}
       </ul>
     </div>`;
 }
@@ -63,7 +64,8 @@ export function mountCollegePicker(root, onChange) {
   const pick = (i) => {
     const value = opts[i].dataset.value || null;
     opts.forEach((o, k) => o.setAttribute('aria-selected', String(k === i)));
-    box.querySelector('#cp-value').textContent = opts[i].textContent.trim();
+    box.querySelector('#cp-value').textContent = opts[i].querySelector('.cp-name').textContent.trim();
+    box.querySelector('.cp-button .cp-icon').innerHTML = opts[i].querySelector('.cp-icon').innerHTML;
     setCollege(value);
     close();
     onChange(value);
