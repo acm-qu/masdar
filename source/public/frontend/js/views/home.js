@@ -67,7 +67,10 @@ function mount(root) {
   const hero = root.querySelector('.home-hero');
   const intro = root.querySelector('.home-intro');
   if (hero && intro && 'ResizeObserver' in window) {
-    const fit = () => hero.style.setProperty('--pattern-h', `${Math.max(0, intro.offsetTop - 16)}px`);
+    const fit = () => {
+      hero.style.setProperty('--pattern-top', `${Math.max(0, hero.getBoundingClientRect().top + window.scrollY)}px`);
+      hero.style.setProperty('--pattern-h', `${Math.max(0, intro.offsetTop - 8)}px`);
+    };
     sizer = new ResizeObserver(fit); // also catches the web font arriving and the hint rewrapping
     sizer.observe(hero);
     sizer.observe(intro);
