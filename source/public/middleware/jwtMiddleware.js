@@ -1,6 +1,8 @@
 import jwt from 'jsonwebtoken';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
+const JWT_SECRET = process.env.JWT_SECRET;
+// A guessable default would let anyone forge an admin login, so refuse to start without one.
+if (!JWT_SECRET) throw new Error('JWT_SECRET is not set');
 
 // JWT authentication middleware for admin panel access
 export const authenticateJWT = (req, res, next) => {
