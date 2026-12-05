@@ -11,6 +11,10 @@ import { countDownload } from './data.js';
 
 const VIEWS = {
   home: () => import('./views/home.js'),
+  course: () => import('./views/course.js'),
+  search: () => import('./views/search.js'),
+  archive: () => import('./views/archive.js'),
+  saved: () => import('./views/saved.js'),
 };
 
 const view = () => document.getElementById('view');
@@ -50,7 +54,7 @@ async function render() {
   const brand = lang() === 'ar' ? 'مصدر' : 'Masdar';
   document.title = page.title ? `${page.title} · ${brand}` : (lang() === 'ar' ? 'مصدر · Masdar' : 'Masdar · مصدر');
   document.body.className = [`page-${route.view}`, page.dock ? 'has-dock' : ''].join(' ');
-  renderShell(page.section ?? route.section, { query: ctx.query.get('q') || '' });
+  renderShell(page.section ?? route.section, { query: ctx.query.get('q') || '', back: page.back });
 
   const el = view();
   el.classList.remove('m-page-out');

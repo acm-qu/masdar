@@ -1,5 +1,5 @@
 import { html } from './html.js';
-import { icon } from './icons.js';
+import { icon, backArrow } from './icons.js';
 import { t, lang } from './i18n.js';
 import { href } from './router.js';
 
@@ -26,7 +26,7 @@ function toggles() {
     <button type="button" class="icon-btn" data-action="toggle-theme" aria-label="${night ? t('nav.toPaper') : t('nav.toNight')}">${icon(night ? 'sun' : 'moon')}</button>`;
 }
 
-export function renderShell(section, { query = '' } = {}) {
+export function renderShell(section, { query = '', back = null } = {}) {
   const current = (key) => (key === section ? 'page' : null);
   const attr = (key) => (current(key) ? html` aria-current="page"` : '');
 
@@ -57,6 +57,7 @@ export function renderShell(section, { query = '' } = {}) {
   document.getElementById('tabbar').setAttribute('aria-label', t('nav.main'));
 
   document.getElementById('dock').innerHTML = String(html`
+    ${back ? html`<a class="dock-back" href="${back}" aria-label="${t('common.back')}">${backArrow(22)}</a>` : ''}
     <a class="search-field" href="${href('/search')}" aria-label="${t('search.label')}">
       ${icon('search')}<span class="placeholder">${t('search.placeholder')}</span>
     </a>`);
