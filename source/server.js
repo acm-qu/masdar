@@ -36,7 +36,6 @@ if (process.env.NODE_ENV !== 'production') {
   });
   app.get(['/views/admin.html', '/views/login.html'], (req, res) => res.redirect(301, '/admin'));
   app.use(express.static(frontend));
-  app.use('/images', express.static(path.join(__dirname, '..', 'images')));
   if (process.env.DATA_DIR) app.use('/data', express.static(process.env.DATA_DIR));
   if (process.env.FILES_DIR) app.use('/files', express.static(process.env.FILES_DIR));
   // Same as deploy/htaccess: the moderator console app, which shows its own sign-in.
