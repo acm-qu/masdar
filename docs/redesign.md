@@ -54,3 +54,12 @@ Old links keep working: `/views/courseDetail.html?code=X` → `/c/X`, `/submit` 
 Previews run locally (dev server + `postgres:9.6` container); this branch is not deployed to
 masdar.qu.acm.org until it's reviewed. Before merging: one real browser upload through the new
 submit page.
+
+## Deploying (when the redesign is approved)
+
+1. Run `source/scripts/schema.sql` on the production database **before** the new code starts.
+   It adds `resources.helpful` and the `reports` table; the new code reads `helpful` in every
+   resource query and the static rebuild, so the old schema would make them fail. The script
+   is safe to run twice.
+2. Deploy the code, then run `node scripts/cron.js hourly` once to rebuild the static data.
+3. Do one real upload from a phone and from a desktop browser against production before merging.
