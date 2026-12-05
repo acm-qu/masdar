@@ -85,7 +85,8 @@ I designed Masdar to be a comprehensive solution where:
 
 **Quick start:** with Node 24+ and Docker installed, run `./run-local.sh` from the repo root. It
 creates the database container, `source/.env` (printing the moderator password) and the local
-folders on the first run, then serves http://localhost:3000. The steps below do the same by hand.
+folders on the first run, fills an empty database with sample courses and files (`npm run seed`),
+then serves http://localhost:3000. The steps below do the same by hand.
 
 ### Prerequisites
 - Node.js 24 or newer

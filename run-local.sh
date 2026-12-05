@@ -43,6 +43,7 @@ fi
 
 echo "→ Applying the database schema"
 docker exec -i "$PG" psql -U postgres -d masdar -q -v ON_ERROR_STOP=1 < scripts/schema.sql 2>&1 | grep -v NOTICE || true
+npm run --silent seed # sample courses and files, only into an empty database
 npm run --silent build-data
 
 echo "→ http://localhost:3000   (console: http://localhost:3000/admin, password in source/.env)"
