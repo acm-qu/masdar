@@ -57,10 +57,22 @@ export async function render() {
   return { title: '', section: 'home', dock: true, content, mount };
 }
 
-// Show the floating dock only while the hero's search field is off screen.
+// Show the floating dock only while the hero's search field is off screen, and size the
+// phone's lattice pattern to the empty space above the wordmark.
 let observer;
+let sizer;
 function mount(root) {
   observer?.disconnect();
+  sizer?.disconnect();
+  const hero = root.querySelector('.home-hero');
+  const intro = root.querySelector('.home-intro');
+  if (hero && intro && 'ResizeObserver' in window) {
+    const fit = () => hero.style.setProperty('--pattern-h', `${Math.max(0, intro.offsetTop - 16)}px`);
+    sizer = new ResizeObserver(fit); // also catches the web font arriving and the hint rewrapping
+    sizer.observe(hero);
+    sizer.observe(intro);
+    fit();
+  }
   const form = root.querySelector('.home-hero form');
   if (!form || !('IntersectionObserver' in window)) return document.body.classList.add('dock-on');
   observer = new IntersectionObserver(([entry]) => {

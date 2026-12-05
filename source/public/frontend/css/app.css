@@ -283,11 +283,23 @@ body.bars-hidden .dock { transform: translateY(calc(var(--tabbar-h) + env(safe-a
      bar and the tab bar. The wordmark and hint hang above it (absolutely positioned, so their
      height never moves the field) and the lists follow right below. The floating dock stays
      hidden while this field is on screen (js/views/home.js toggles .dock-on). */
-  .home-hero { position: relative; display: block; padding: 0 24px; }
+  .home-hero { position: relative; display: flow-root; padding: 0 24px; } /* flow-root: the form's margin stays inside */
   .home-hero form {
     margin-top: max(176px, calc((100svh - 72px - var(--tabbar-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 2 - 29px));
   }
   .home-intro { position: absolute; inset-inline: 24px; bottom: calc(58px + 28px); } /* field height + gap */
+  /* The empty space above the wordmark holds the eight-point lattice motif. Its height is set
+     by js/views/home.js (--pattern-h = space above the wordmark) so it never sits behind text;
+     the edges fade out and it fades in when the page opens. */
+  .home-hero::before {
+    content: ""; position: absolute; top: 0; inset-inline: 0; height: var(--pattern-h, 0px); pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cpath d='M13 13h14v14H13z M20 10.1L29.9 20L20 29.9L10.1 20z' fill='none' stroke='%23877F75' stroke-opacity='.45' stroke-width='1'/%3E%3C/svg%3E");
+    background-size: 40px 40px; background-position: center bottom;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 32px, #000 calc(100% - 56px), transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 32px, #000 calc(100% - 56px), transparent 100%);
+    animation: m-fade var(--t-slow) var(--ease) both;
+  }
+  [data-theme="night"] .home-hero::before { opacity: .75; }
   .home-hero h1 { font-size: 44px; }
   .home-hero h1 .wordmark { gap: 14px; }
   .home-hero h1 .margin { height: 42px; }
