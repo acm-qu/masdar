@@ -2,7 +2,9 @@ import { html } from '../html.js';
 import { icon } from '../icons.js';
 import { t } from '../i18n.js';
 import { href } from '../router.js';
-import { loadFiles } from '../data.js';
+import { catalogue, loadCourses } from '../data.js';
+import { collegePicker, currentCollege, mountCollegePicker } from '../collegePicker.js';
+import { stagger } from '../motion.js';
 import { wordmark, footer } from '../shell.js';
 import { fileRow, sectionHead } from '../components.js';
 
@@ -14,15 +16,37 @@ import { fileRow, sectionHead } from '../components.js';
 const LIST = 5;
 
 export async function render() {
-  const files = await loadFiles();
-  const top = [...files].filter((f) => f.downloads > 0).sort((a, b) => b.downloads - a.downloads).slice(0, LIST);
-  const recent = [...files].sort((a, b) => new Date(b.added) - new Date(a.added)).slice(0, LIST);
-  const empty = html`<li class="empty-line">${t('home.empty')}</li>`;
+  const college = currentCollege(await loadCourses());
+  const { courses, files } = await catalogue(college);
+  const all = college ? await loadCourses() : courses;
 
   const content = html`
-    ${hero()}
+    ${hero(collegePicker(all))}
     <div class="page">
-      <div class="home-lists">
+      <div class="home-lists">${lists(files, college)}</div>
+      <div class="home-foot">
+        <div class="lattice" aria-hidden="true" data-reveal></div>
+        ${footer()}
+      </div>
+    </div>`;
+
+  // Picking a college re-renders just the two lists.
+  const mountAll = (root) => {
+    mount(root);
+    mountCollegePicker(root, async (c) => {
+      const box = root.querySelector('.home-lists');
+      box.innerHTML = String(lists((await catalogue(c)).files, c));
+      stagger(box);
+    });
+  };
+  return { title: '', section: 'home', dock: true, content, mount: mountAll };
+}
+
+function lists(files, college) {
+  const top = [...files].filter((f) => f.downloads > 0).sort((a, b) => b.downloads - a.downloads).slice(0, LIST);
+  const recent = [...files].sort((a, b) => new Date(b.added) - new Date(a.added)).slice(0, LIST);
+  const empty = html`<li class="empty-line">${college ? t('home.emptyCollege') : t('home.empty')}</li>`;
+  return html`
         <section class="section" aria-labelledby="h-top">
           ${sectionHead({ id: 'h-top', title: t('home.mostDownloaded'), sub: t('home.allTime'), more: `${href('/search')}?sort=downloads`, moreLabel: t('home.seeAllTop') })}
           <ol class="rows" role="list" aria-labelledby="h-top" data-stagger>
@@ -34,15 +58,7 @@ export async function render() {
           <ul class="rows" role="list" aria-labelledby="h-recent" data-stagger>
             ${recent.length ? recent.map((f) => fileRow(f, { meta: 'recent' })) : empty}
           </ul>
-        </section>
-      </div>
-      <div class="home-foot">
-        <div class="lattice" aria-hidden="true" data-reveal></div>
-        ${footer()}
-      </div>
-    </div>`;
-
-  return { title: '', section: 'home', dock: true, content, mount };
+        </section>`;
 }
 
 // Show the floating dock only while the hero's search field is off screen, and size the
@@ -78,7 +94,7 @@ export function sizePattern(root) {
 }
 
 // The part of Home that needs no data; the loading skeleton shows it as is.
-export function hero() {
+export function hero(picker = '') {
   return html`
     <section class="home-hero" aria-label="${t('search.label')}">
       <div class="home-intro">
@@ -92,6 +108,7 @@ export function hero() {
           <kbd aria-hidden="true" dir="ltr">⌘K</kbd>
         </div>
       </form>
+      ${picker}
     </section>`;
 }
 

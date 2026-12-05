@@ -28,9 +28,13 @@ export const loadFiles = () => getJson('/data/files.json');
 export const loadCourse = (code) => getJson(`/data/course/${encodeURIComponent(normCode(code))}.json`)
   .then((d) => ({ ...d, course: named(d.course) }));
 
-export async function courseIndex() {
-  const courses = await loadCourses();
-  return new Map(courses.map((c) => [normCode(c.courseCode), c]));
+// The catalogue, optionally narrowed to one college (files take their college from their course).
+export async function catalogue(college = null) {
+  const [courses, files] = await Promise.all([loadCourses(), loadFiles()]);
+  if (!college) return { courses, files };
+  const mine = courses.filter((c) => c.college === college);
+  const codes = new Set(mine.map((c) => normCode(c.courseCode)));
+  return { courses: mine, files: files.filter((f) => codes.has(normCode(f.code))) };
 }
 
 // Count a download without delaying it (survives the page navigating away).

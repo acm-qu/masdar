@@ -1,7 +1,8 @@
 import { html } from './html.js';
 import { t, plural, typeLabel } from './i18n.js';
 import { href } from './router.js';
-import { loadCourses, loadFiles, normCode } from './data.js';
+import { loadCourses, catalogue, normCode } from './data.js';
+import { currentCollege } from './collegePicker.js';
 import { code } from './components.js';
 import { findMatches, highlight } from './views/search.js';
 
@@ -37,7 +38,7 @@ async function update(input) {
   const q = input.value.trim();
   const mine = ++seq;
   if (!q) return close(input);
-  const [courses, files] = await Promise.all([loadCourses(), loadFiles()]);
+  const { courses, files } = await catalogue(currentCollege(await loadCourses())); // Home's college filter
   if (mine !== seq || !input.isConnected) return; // a newer keystroke won
   const byCode = new Map(courses.map((c) => [normCode(c.courseCode), c]));
   const found = findMatches(q, courses, files, byCode, { maxCourses: 4, maxFiles: 5 });

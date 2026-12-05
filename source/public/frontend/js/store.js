@@ -21,6 +21,8 @@ export const getTheme = () => read('theme', null);         // 'paper' | 'night' 
 export const setTheme = (v) => write('theme', v);
 export const getLang = () => read('lang', null);            // 'en' | 'ar' | null
 export const setLangPref = (v) => write('lang', v);
+export const getCollege = () => read('college', null);       // filter for Home and search, null = all
+export const setCollege = (v) => write('college', v || null);
 
 export const savedCodes = () => read('saved', []);
 export const isSaved = (code) => savedCodes().includes(code);

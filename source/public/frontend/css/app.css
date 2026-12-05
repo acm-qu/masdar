@@ -776,3 +776,39 @@ dialog.sheet.closing, dialog.sheet.closing::backdrop { animation: m-fade var(--t
 .ta-empty { padding: 12px 10px 6px; color: var(--ink-2); font-size: 15px; }
 .home-hero .typeahead { box-shadow: 0 16px 40px rgb(29 24 20 / .16); }
 @media (min-width: 720px) { .search-mini .typeahead { min-width: 460px; } } /* the top-bar field is narrow */
+
+/* ---------- college filter under Home's search (js/collegePicker.js) ---------- */
+.college-picker { position: relative; display: flex; justify-content: center; margin-top: -24px; } /* sits 16px under the field */
+.cp-button {
+  min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px 0 16px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--rule-strong); background: var(--surface); color: var(--ink); font: inherit; font-size: 15px;
+  transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+.cp-button > svg { color: var(--ink-2); }
+.cp-button:hover { background: var(--sunken); }
+.cp-button[aria-expanded="true"] { border-color: var(--accent); }
+.cp-caret { display: flex; color: var(--ink-3); transform: rotate(90deg); transition: transform var(--t-mid) var(--ease); }
+.cp-button[aria-expanded="true"] .cp-caret { transform: rotate(-90deg); }
+.cp-list {
+  position: absolute; z-index: 45; top: calc(100% + 6px); left: 50%; translate: -50% 0; /* not transform: the fade-in animates it */
+  width: max-content; min-width: 260px; max-width: calc(100vw - 32px); max-height: 360px; overflow-y: auto;
+  margin: 0; padding: 6px; list-style: none; text-align: start; border-radius: 14px;
+  background: var(--surface); border: 1px solid var(--rule); box-shadow: 0 12px 32px rgb(29 24 20 / .14);
+  outline: 1px solid var(--float-border); outline-offset: -1px; animation: m-fade-up var(--t-fast) var(--ease) both;
+}
+.cp-list:focus { outline-color: var(--float-border); }
+.cp-list [role="option"] {
+  min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 12px;
+  border-radius: var(--radius-2); cursor: pointer; font-size: 15px;
+}
+.cp-list [role="option"].active, .cp-list [role="option"]:hover { background: var(--sunken); }
+.cp-list [role="option"][aria-selected="true"] { font-weight: 600; }
+.cp-check { display: flex; color: var(--accent); visibility: hidden; }
+.cp-list [aria-selected="true"] .cp-check { visibility: visible; }
+.cp-skel { width: 168px; height: 44px; border-radius: 999px; }
+.filter-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 16px; padding: 10px 14px; border-radius: var(--radius-2); background: var(--accent-tint); color: var(--ink); font-size: var(--small-size); }
+@media (max-width: 719px) {
+  .college-picker { margin-top: 16px; }
+  /* The wordmark and hint hang above the field: field (58) + gap (32) + picker (16 + 44). */
+  .home-intro { bottom: calc(58px + 32px + 60px); }
+}

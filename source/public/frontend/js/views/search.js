@@ -2,7 +2,10 @@ import { html, esc, raw } from '../html.js';
 import { icon, chevron } from '../icons.js';
 import { t, plural, typeLabel, fileSize, relativeDay } from '../i18n.js';
 import { href } from '../router.js';
-import { loadCourses, loadFiles, normCode, prettyCode } from '../data.js';
+import { loadCourses, catalogue, normCode, prettyCode } from '../data.js';
+import { currentCollege } from '../collegePicker.js';
+import { collegeName } from '../qu.js';
+import { setCollege } from '../store.js';
 import { code, downloadButton } from '../components.js';
 
 // Search courses and files as you type, entirely in the browser against the static index.
@@ -16,7 +19,8 @@ const MAX_COURSES = 8;
 const MAX_FILES = 40;
 
 export async function render({ query }) {
-  const [courses, files] = await Promise.all([loadCourses(), loadFiles()]);
+  const college = currentCollege(await loadCourses()); // chosen on Home
+  const { courses, files } = await catalogue(college);
   const byCode = new Map(courses.map((c) => [normCode(c.courseCode), c]));
   const sort = query.get('sort');
   let q = query.get('q') || '';
@@ -33,11 +37,17 @@ export async function render({ query }) {
         </div>
         <a class="cancel" href="${href('/')}" data-cancel>${t('common.cancel')}</a>
       </form>
+      ${college ? html`<p class="filter-note">${t('search.inCollege', { college: collegeName(college) })}
+        <button type="button" class="text-btn" data-all-colleges>${t('search.allColleges')}</button></p>` : ''}
       <div id="search-results" class="results" aria-live="polite"></div>
     </div>`;
 
   function mount(root) {
     const input = root.querySelector('input[name="q"]');
+    root.querySelector('[data-all-colleges]')?.addEventListener('click', () => {
+      setCollege(null);
+      dispatchEvent(new PopStateEvent('popstate')); // re-render this page without the filter
+    });
     const out = root.querySelector('#search-results');
     const clear = root.querySelector('[data-clear]');
     const update = (animate) => {

@@ -39,7 +39,7 @@ const field = (w = '100%') => html`<span class="field skel-field">${bar('30%', 1
 
 const SKELETONS = {
   home: () => html`
-    ${hero()}
+    ${hero(html`<div class="college-picker"><span class="skel cp-skel"></span></div>`)}
     <div class="page"><div class="home-lists">
       <section class="section">
         ${sectionHead({ id: 'sk-top', title: t('home.mostDownloaded'), sub: t('home.allTime'), more: `${href('/search')}?sort=downloads`, moreLabel: t('home.seeAllTop') })}
