@@ -37,6 +37,23 @@ const head = (title, lines = 1) => html`
 
 const field = (w = '100%') => html`<span class="field skel-field">${bar('30%', 12)}<span class="skel skel-input" style="width:${w}"></span></span>`;
 
+// The course page's own column; also shown alone when moving between courses.
+export const courseMain = () => html`
+      <article class="course-main">
+        <nav class="crumbs">${bar('180px', 12)}</nav>
+        <header class="course-head">
+          <div class="course-title">${bar('72px', 14)}${bar('260px', 30)}${bar('200px', 13)}</div>
+          <div class="course-actions">${bar('84px', 44)}${bar('84px', 44)}${bar('120px', 44)}</div>
+        </header>
+        <div class="tabs skel-tabs">${repeat(3, (i) => bar(['48px', '72px', '96px'][i], 14))}</div>
+        <ul class="file-list" role="list">${repeat(4, (i) => html`
+          <li class="file-row">
+            <span class="file-icon"></span>
+            <span class="file-main"><span class="file-text">${bar(widths[i], 17)}${bar('52%', 12)}</span></span>
+            <span class="file-tools">${bar('92px', 36)}${bar('120px', 44)}</span>
+          </li>`)}</ul>
+      </article>`;
+
 const SKELETONS = {
   home: () => html`
     ${hero(html`<div class="college-picker"><span class="skel cp-skel"></span></div>`)}
@@ -58,20 +75,7 @@ const SKELETONS = {
         <div class="pane-head">${bar('70%', 20)}${bar('30%', 12)}</div>
         <ul class="course-list" role="list">${repeat(5, (i) => courseRow(i))}</ul>
       </section>
-      <article class="course-main">
-        <nav class="crumbs">${bar('180px', 12)}</nav>
-        <header class="course-head">
-          <div class="course-title">${bar('72px', 14)}${bar('260px', 30)}${bar('200px', 13)}</div>
-          <div class="course-actions">${bar('84px', 44)}${bar('84px', 44)}${bar('120px', 44)}</div>
-        </header>
-        <div class="tabs skel-tabs">${repeat(3, (i) => bar(['48px', '72px', '96px'][i], 14))}</div>
-        <ul class="file-list" role="list">${repeat(4, (i) => html`
-          <li class="file-row">
-            <span class="file-icon"></span>
-            <span class="file-main"><span class="file-text">${bar(widths[i], 17)}${bar('52%', 12)}</span></span>
-            <span class="file-tools">${bar('92px', 36)}${bar('120px', 44)}</span>
-          </li>`)}</ul>
-      </article>
+      ${courseMain()}
     </div>`,
 
   search: (route) => html`

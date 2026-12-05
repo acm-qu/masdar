@@ -10,6 +10,8 @@ import { toast } from '../sheet.js';
 import { code } from '../components.js';
 import { helpfulButton, toggleHelpful, shareSheet, reportSheet, fileActionsSheet } from '../actions.js';
 import { archivePane } from './archive.js';
+import { courseMain as courseMainSkeleton } from '../skeleton.js';
+import { stagger as staggerIn, replay } from '../motion.js';
 
 // Course page: /c/:code?type=&year=
 //   desktop: archive pane · the department's courses · the course
@@ -57,7 +59,7 @@ export async function render({ params, query }) {
   const content = html`
     <div class="course-layout">
       <nav class="pane archive-pane" aria-label="${t('archive.title')}">${archivePane(courses, course)}</nav>
-      <section class="pane dept-pane" aria-labelledby="dept-h">
+      <section class="pane dept-pane" aria-labelledby="dept-h" data-dept="${course.department || ''}">
         <div class="pane-head">
           <h2 id="dept-h">${departmentName(course.department, course.college) || t('archive.title')}</h2>
           <span class="meta">${plural('courses', deptCourses.length)}</span>
@@ -129,7 +131,8 @@ export async function render({ params, query }) {
 
     draw(false);
 
-    root.addEventListener('click', (e) => {
+    // On the course column only: it's replaced when moving to another course (see patch below).
+    root.querySelector('.course-main').addEventListener('click', (e) => {
       const ty = e.target.closest('[data-type]');
       if (ty) { state.type = ty.dataset.type; state.year = 'all'; return draw(true); }
       const yr = e.target.closest('[data-year]');
@@ -233,4 +236,35 @@ function toggleSave(btn, c) {
   btn.setAttribute('aria-pressed', String(on));
   btn.innerHTML = String(html`${icon(on ? 'savedFill' : 'saved', 20)}<span>${on ? t('course.saved') : t('course.save')}</span>`);
   toast(on ? t('course.savedToast') : t('course.unsavedToast'));
+}
+
+// Moving from one course page to another: only the course column changes. The side panes stay
+// (the department pane is replaced only when the department changes) and only the column shows
+// a loading state. Returns the page, or null to fall back to a full render (e.g. no such course).
+export async function patch(ctx, root, current) {
+  const main = root.querySelector('.course-main');
+  if (!main || !root.querySelector('.course-layout')) return null;
+  // The clicked course is highlighted at once, not after it loads.
+  const here = location.pathname.replace(/^\/ar/, '');
+  root.querySelectorAll('.dept-pane .course-link').forEach((a) => {
+    if (a.getAttribute('href').replace(/^\/ar/, '') === here) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+  const slow = setTimeout(() => { if (current()) main.innerHTML = String(courseMainSkeleton()); }, 150);
+  let page;
+  try { page = await render(ctx); } finally { clearTimeout(slow); }
+  if (!current()) return page; // a newer navigation won; it does the rendering
+  const next = document.createElement('div');
+  next.innerHTML = String(page.content);
+  const nextMain = next.querySelector('.course-main');
+  if (!nextMain) return null;
+  const dept = (el) => el.querySelector('.dept-pane')?.dataset.dept;
+  if (dept(next) !== dept(root)) {
+    root.querySelector('.dept-pane').replaceWith(next.querySelector('.dept-pane'));
+    root.querySelector('.archive-pane').replaceWith(next.querySelector('.archive-pane'));
+  }
+  main.replaceWith(nextMain);
+  replay(nextMain, 'm-page');
+  staggerIn(nextMain);
+  page.mount?.(root);
+  return page;
 }

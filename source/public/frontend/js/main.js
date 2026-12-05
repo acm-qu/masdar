@@ -29,6 +29,8 @@ let renderId = 0;
 let first = true;
 
 let shownUrl = location.pathname + location.search;
+let shownView = null; // the kind of page on screen, for swapping only what changes
+let shownLang = null;
 
 async function render() {
   const id = ++renderId;
@@ -42,6 +44,20 @@ async function render() {
   applyLang();
   const route = match(loc.path);
   const ctx = { params: route.params, query: loc.query, path: loc.path };
+
+  // Same kind of page again (one course to another): let the page swap only what changes.
+  if (route.view === shownView && loc.lang === shownLang && VIEWS[route.view]) {
+    const mod = await VIEWS[route.view]();
+    const patched = mod.patch && (await mod.patch(ctx, view(), () => id === renderId).catch(() => null));
+    if (id !== renderId) return;
+    if (patched) {
+      const brand = lang() === 'ar' ? 'مصدر' : 'Masdar';
+      document.title = patched.title ? `${patched.title} · ${brand}` : brand;
+      renderShell(patched.section ?? route.section, { query: ctx.query.get('q') || '', back: patched.back });
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      return;
+    }
+  }
 
   // Show a skeleton only if the page takes a moment (cached data renders instantly).
   // It mirrors the page coming in, inside that page's own frame (body class, active tab, dock).
@@ -90,6 +106,8 @@ async function render() {
   page.mount?.(el);
   reveal(el);
   first = false;
+  shownView = route.view;
+  shownLang = loc.lang;
 }
 
 function applyLang() {
