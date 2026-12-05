@@ -15,6 +15,10 @@ const VIEWS = {
   search: () => import('./views/search.js'),
   archive: () => import('./views/archive.js'),
   saved: () => import('./views/saved.js'),
+  contribute: () => import('./views/contribute.js'),
+  submit: () => import('./views/submit.js'),
+  request: () => import('./views/request.js'),
+  about: () => import('./views/about.js'),
 };
 
 const view = () => document.getElementById('view');
