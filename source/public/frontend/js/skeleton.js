@@ -63,7 +63,7 @@ const SKELETONS = {
         <ol class="rows" role="list">${repeat(5, (i) => fileRow(i, true))}</ol>
       </section>
       <section class="section">
-        ${sectionHead({ id: 'sk-recent', title: t('home.recent'), more: `${href('/search')}?sort=recent`, moreLabel: t('home.seeAllRecent') })}
+        ${sectionHead({ id: 'sk-popular', title: t('home.popular'), sub: t('home.byDownloads'), more: href('/archive'), moreLabel: t('home.seeAllCourses') })}
         <ul class="rows" role="list">${repeat(5, (i) => fileRow(i + 1, false))}</ul>
       </section>
     </div></div>`,

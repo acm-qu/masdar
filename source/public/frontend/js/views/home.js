@@ -1,12 +1,12 @@
 import { html } from '../html.js';
-import { icon } from '../icons.js';
-import { t } from '../i18n.js';
+import { icon, chevron } from '../icons.js';
+import { t, plural } from '../i18n.js';
 import { href } from '../router.js';
-import { catalogue, loadCourses } from '../data.js';
+import { catalogue, loadCourses, popularCourses, normCode, prettyCode } from '../data.js';
 import { collegePicker, currentCollege, currentMajor, mountCollegePicker } from '../collegePicker.js';
 import { stagger } from '../motion.js';
 import { wordmark, footer } from '../shell.js';
-import { fileRow, sectionHead } from '../components.js';
+import { fileRow, sectionHead, code } from '../components.js';
 
 // Home: the search in the centre, then the most downloaded and the most recently added files.
 // On phones the search field sits in the dead centre of the first screen (the wordmark and hint
@@ -18,12 +18,12 @@ const LIST = 5;
 export async function render() {
   const all = await loadCourses();
   const college = currentCollege(all);
-  const { files } = await catalogue(college, currentMajor(all));
+  const { files, courses } = await catalogue(college, currentMajor(all));
 
   const content = html`
     ${hero(collegePicker(all))}
     <div class="page">
-      <div class="home-lists">${lists(files, college)}</div>
+      <div class="home-lists">${lists(files, courses, college)}</div>
       <div class="home-foot">
         <div class="lattice" aria-hidden="true" data-reveal></div>
         ${footer()}
@@ -36,16 +36,17 @@ export async function render() {
     mountCollegePicker(root, all, async () => {
       const c = currentCollege(all);
       const box = root.querySelector('.home-lists');
-      box.innerHTML = String(lists((await catalogue(c, currentMajor(all))).files, c));
+      const picked = await catalogue(c, currentMajor(all));
+      box.innerHTML = String(lists(picked.files, picked.courses, c));
       stagger(box);
     });
   };
   return { title: '', section: 'home', dock: true, content, mount: mountAll };
 }
 
-function lists(files, college) {
+function lists(files, courses, college) {
   const top = [...files].filter((f) => f.downloads > 0).sort((a, b) => b.downloads - a.downloads).slice(0, LIST);
-  const recent = [...files].sort((a, b) => new Date(b.added) - new Date(a.added)).slice(0, LIST);
+  const popular = popularCourses(files, courses, LIST);
   const empty = html`<li class="empty-line">${college ? t('home.emptyCollege') : t('home.empty')}</li>`;
   return html`
         <section class="section" aria-labelledby="h-top">
@@ -54,11 +55,16 @@ function lists(files, college) {
             ${top.length ? top.map((f, i) => fileRow(f, { rank: i + 1, meta: 'downloads' })) : empty}
           </ol>
         </section>
-        <section class="section" aria-labelledby="h-recent">
-          ${sectionHead({ id: 'h-recent', title: t('home.recent'), more: `${href('/search')}?sort=recent`, moreLabel: t('home.seeAllRecent') })}
-          <ul class="rows" role="list" aria-labelledby="h-recent" data-stagger>
-            ${recent.length ? recent.map((f) => fileRow(f, { meta: 'recent' })) : empty}
-          </ul>
+        <section class="section" aria-labelledby="h-popular">
+          ${sectionHead({ id: 'h-popular', title: t('home.popular'), sub: t('home.byDownloads'), more: href('/archive'), moreLabel: t('home.seeAllCourses') })}
+          <ol class="rows" role="list" aria-labelledby="h-popular" data-stagger>
+            ${popular.length ? popular.map((c, i) => html`
+              <li class="row"><a class="row-link" href="${href(`/c/${encodeURIComponent(normCode(c.courseCode))}`)}">
+                <span class="row-rank" aria-hidden="true">${i + 1}</span>
+                <span class="row-text"><span class="row-title">${c.courseName || prettyCode(c.courseCode)}</span>
+                  <span class="row-meta">${code(c.courseCode)} · ${plural('files', c.files)} · ${plural('downloads', c.downloads)}</span></span>
+                ${chevron(18)}</a></li>`) : empty}
+          </ol>
         </section>`;
 }
 

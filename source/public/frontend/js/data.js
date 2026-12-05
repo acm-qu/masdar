@@ -41,3 +41,21 @@ export async function catalogue(college = null, major = null) {
 export function countDownload(id) {
   try { navigator.sendBeacon(`/api/resources/${encodeURIComponent(id)}/download`); } catch {}
 }
+
+// Courses by how much students use them: total downloads of their files first, then how many
+// files they have. Courses without files are left out.
+export function popularCourses(files, courses, n = 5) {
+  const stats = new Map();
+  for (const f of files) {
+    const k = normCode(f.code);
+    const s = stats.get(k) || { downloads: 0, files: 0 };
+    s.downloads += f.downloads || 0;
+    s.files += 1;
+    stats.set(k, s);
+  }
+  return courses
+    .filter((c) => stats.has(normCode(c.courseCode)))
+    .map((c) => ({ ...c, ...stats.get(normCode(c.courseCode)) }))
+    .sort((a, b) => b.downloads - a.downloads || b.files - a.files || normCode(a.courseCode).localeCompare(normCode(b.courseCode)))
+    .slice(0, n);
+}

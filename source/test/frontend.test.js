@@ -60,3 +60,17 @@ test('html escapes values, renders false as nothing, and keeps "false" when aske
   assert.equal(String(html`<i>${false}</i>`), '<i></i>');
   assert.equal(String(html`<button aria-pressed="${String(false)}">`), '<button aria-pressed="false">');
 });
+
+test('popular courses rank by downloads first, then by number of files', async () => {
+  const { popularCourses } = await import('../public/frontend/js/data.js');
+  const courses = [{ courseCode: 'A 101' }, { courseCode: 'B 101' }, { courseCode: 'C 101' }, { courseCode: 'D 101' }];
+  const files = [
+    { code: 'A 101', downloads: 10 }, { code: 'A 101', downloads: 0 },           // 10 downloads, 2 files
+    { code: 'B 101', downloads: 30 },                                          // 30 downloads, 1 file
+    { code: 'C101', downloads: 5 }, { code: 'C 101', downloads: 5 },             // 10 downloads, 2 files (code without space)
+    { code: 'A 101', downloads: 0 },                                           // A: 10 downloads, 3 files
+  ];
+  const ranked = popularCourses(files, courses);
+  assert.deepEqual(ranked.map((c) => c.courseCode), ['B 101', 'A 101', 'C 101']); // D has no files
+  assert.deepEqual([ranked[1].downloads, ranked[1].files], [10, 3]);
+});
