@@ -68,6 +68,19 @@ PRIVACY_HOLD = {
     'CMPE455_2026-05-27_01-02-23_resources.zip': 'group project report naming students',
     'CMPS323_2026-05-27_00-56-20_resources.zip': "one student's homework submissions",
     'GENG200_2026-05-27_02-08-31_resources.zip': 'homework submission',
+    # found by scanning document text (not just entry names) for student ids
+    '1777442398140-93df1de30efd41d8.zip': 'lab reports with a student id',
+    'CMPS312_2026-05-27_01-47-47_resources.zip': 'assignment sheet with a student id',
+    'CMPS350_2026-05-27_00-59-40_resources.zip': 'project report with student ids',
+    'CMPS351_2026-05-27_02-24-05_resources.zip': 'homework with a student id',
+    'CMPS380_2026-05-27_01-19-35_resources.zip': 'project reports with student ids',
+    'DAWA111_2026-06-01_13-50-02_resources.zip': 'research paper with a student id',
+    'ENGL203_2026-11-22_13-52-42_resources.pptx': 'presentation with a student id',
+    'GENG200_2026-05-27_02-08-56_resources.zip': 'assignment reports with student ids',
+    'GENG300_2026-05-27_01-24-48_resources.zip': 'nested archive file named with a student name and id',
+    'GENG300_2026-05-27_01-25-21_resources.zip': 'homework files named after a student',
+    'GENG300_2026-05-27_01-28-30_resources.zip': 'homework with a student id',
+    'MATH231_2026-05-27_02-02-01_resources.zip': 'project report with a student id',
 }
 # Zip entries: personal photos/screenshots are dropped; student ids and names are cut from paths.
 DROP = re.compile(r'(^|/)(\._)?(WhatsApp Image[^/]*|IMG-\d{8}-WA\d+[^/]*|Screenshot[ _]\d{4}-[^/]*)$', re.I)  # ._ = macOS AppleDouble twin
