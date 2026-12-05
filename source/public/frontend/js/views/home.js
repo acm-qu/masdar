@@ -87,5 +87,7 @@ function mount(root) {
 // "Type a QU course code, like MATH 101, to …" with the code isolated left-to-right.
 function hint() {
   const [before, after = ''] = t('home.hint', { code: '\u0000' }).split('\u0000');
-  return html`${before}<bdi class="code" dir="ltr">MATH&nbsp;101</bdi>${after}`;
+  // Keep the punctuation right after the code on its line: browsers may break after an isolate.
+  const [, punct = '', rest = ''] = /^([,.،؛:]*)([\s\S]*)$/.exec(after);
+  return html`${before}<span class="nowrap"><bdi class="code" dir="ltr">MATH&nbsp;101</bdi>${punct}</span>${rest}`;
 }

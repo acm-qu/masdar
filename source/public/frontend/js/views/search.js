@@ -118,7 +118,8 @@ function results(q, sort, courses, files, byCode) {
         <ul class="rows" role="list" data-stagger>${list.map((f) => fileResult(f, [], byCode, sort))}</ul></section>`;
     }
     const [before, after = ''] = t('search.hint', { code: '\u0000' }).split('\u0000');
-    return html`<p class="search-hint">${before}<bdi class="code" dir="ltr">CMPS 251</bdi>${after}</p>`;
+    const [, punct = '', rest = ''] = /^([,.،؛:]*)([\s\S]*)$/.exec(after);
+    return html`<p class="search-hint">${before}<span class="nowrap"><bdi class="code" dir="ltr">CMPS&nbsp;251</bdi>${punct}</span>${rest}</p>`;
   }
 
   const tokens = tokensOf(q);

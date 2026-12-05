@@ -28,6 +28,7 @@ bdi.code, .code {
   font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
+.nowrap { white-space: nowrap; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-2); }
 .skip { position: absolute; inset-inline-start: 8px; top: -60px; z-index: 50; padding: 10px 16px; background: var(--ink); color: var(--ground); border-radius: var(--radius-2); }
