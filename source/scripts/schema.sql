@@ -35,3 +35,17 @@ CREATE TABLE IF NOT EXISTS resources (
 
 CREATE INDEX IF NOT EXISTS resources_code_norm ON resources (upper(replace(course_code, ' ', '')));
 CREATE INDEX IF NOT EXISTS resources_status ON resources (status);
+
+-- Helpful counter (anonymous; the device remembers its own vote).
+ALTER TABLE resources ADD COLUMN IF NOT EXISTS helpful integer NOT NULL DEFAULT 0;
+
+-- Problems reported on a file by anyone, reviewed in the admin console.
+CREATE TABLE IF NOT EXISTS reports (
+  id          text PRIMARY KEY DEFAULT substr(md5(random()::text || clock_timestamp()::text), 1, 24),
+  resource_id text NOT NULL REFERENCES resources(id) ON DELETE CASCADE,
+  reason      text NOT NULL,
+  note        text,
+  status      text NOT NULL DEFAULT 'open',
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS reports_status ON reports (status, created_at);

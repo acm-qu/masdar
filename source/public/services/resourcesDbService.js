@@ -3,7 +3,7 @@ import { query, run, normCode, normalize, likeTerm, buildSet } from './pgService
 // Column aliases keep the JSON shape the frontend already reads (_id, camelCase).
 const COLS = `id AS "_id", course_code AS "courseCode", title, type, description, year, semester,
   file_url AS "fileUrl", file_name AS "fileName", file_size AS "fileSize", upload_date AS "uploadDate",
-  downloads, tags, status`;
+  downloads, helpful, tags, status`;
 
 const APPROVED = `status = 'approved'`;
 
@@ -78,6 +78,27 @@ export async function deleteResource(resourceId) {
 
 export async function incrementDownloadCount(resourceId) {
   return (await run(`UPDATE resources SET downloads = downloads + 1 WHERE id = $1 AND ${APPROVED}`, [resourceId])) > 0;
+}
+
+// Helpful counter: +1 or -1 (never below zero). Returns the new count, or null if the file
+// isn't public.
+export async function changeHelpful(resourceId, delta) {
+  const row = (await query(
+    `UPDATE resources SET helpful = GREATEST(0, helpful + $2) WHERE id = $1 AND ${APPROVED} RETURNING helpful`,
+    [resourceId, delta > 0 ? 1 : -1]
+  ))[0];
+  return row ? row.helpful : null;
+}
+
+export const REPORT_REASONS = ['wrong-course', 'broken', 'copyright', 'other'];
+
+// Returns true if the report was stored (the file exists and is public).
+export async function addReport(resourceId, reason, note) {
+  return (await run(
+    `INSERT INTO reports (resource_id, reason, note)
+     SELECT id, $2, $3 FROM resources WHERE id = $1 AND ${APPROVED}`,
+    [resourceId, reason, note || null]
+  )) > 0;
 }
 
 export function searchResources(searchTerm) {

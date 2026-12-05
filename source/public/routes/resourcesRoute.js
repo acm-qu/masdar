@@ -14,6 +14,9 @@ import {
   getUniqueResourceTypes,
   getAllTags,
   incrementDownloadCount,
+  changeHelpful,
+  addReport,
+  REPORT_REASONS,
   addResource
 } from '../services/resourcesDbService.js';
 import rateLimit from '../middleware/rateLimit.js';
@@ -23,6 +26,8 @@ const resourcesRouter = express.Router();
 
 const submitLimiter = rateLimit({ max: 30, windowMs: 60 * 60 * 1000 });
 const downloadLimiter = rateLimit({ max: 600, windowMs: 60 * 60 * 1000 });
+const helpfulLimiter = rateLimit({ max: 120, windowMs: 60 * 60 * 1000 });
+const reportLimiter = rateLimit({ max: 20, windowMs: 60 * 60 * 1000 });
 
 // A submission must point at a file uploaded here (/files/<id>/...) or an external http(s) link.
 const validFileUrl = (url) => isLocalFileUrl(url) || /^https?:\/\/\S+$/i.test(String(url || ''));
@@ -442,6 +447,43 @@ resourcesRouter.post('/:id/download', downloadLimiter, async (req, res) => {
       error: 'Failed to increment download count', 
       message: error.message 
     });
+  }
+});
+
+/**
+ * POST /api/resources/:id/helpful  { on: boolean }
+ * Anonymous "this helped me" toggle: on adds one, off removes one. The device remembers its own
+ * vote; the server only rate-limits per IP. Returns { helpful } with the new count.
+ */
+resourcesRouter.post('/:id/helpful', helpfulLimiter, async (req, res) => {
+  try {
+    const on = req.body?.on;
+    if (typeof on !== 'boolean') return res.status(400).json({ error: 'on must be true or false', code: 'bad_request' });
+    const helpful = await changeHelpful(req.params.id, on ? 1 : -1);
+    if (helpful === null) return res.status(404).json({ error: 'Resource not found', code: 'not_found' });
+    res.json({ helpful });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to update', code: 'server' });
+  }
+});
+
+/**
+ * POST /api/resources/:id/report  { reason, note? }
+ * Anonymous problem report, reviewed by admins. reason is one of REPORT_REASONS; note is optional
+ * plain text up to 500 characters.
+ */
+resourcesRouter.post('/:id/report', reportLimiter, async (req, res) => {
+  try {
+    const { reason } = req.body || {};
+    const note = typeof req.body?.note === 'string'
+      ? req.body.note.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim()
+      : '';
+    if (!REPORT_REASONS.includes(reason)) return res.status(400).json({ error: 'Choose what is wrong', code: 'bad_reason' });
+    if (note.length > 500) return res.status(400).json({ error: 'Details can be at most 500 characters', code: 'note_too_long' });
+    if (!(await addReport(req.params.id, reason, note))) return res.status(404).json({ error: 'Resource not found', code: 'not_found' });
+    res.status(201).json({ ok: true });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to send report', code: 'server' });
   }
 });
 

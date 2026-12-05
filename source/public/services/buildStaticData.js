@@ -33,7 +33,8 @@ export async function buildStaticData(dataDir = process.env.DATA_DIR) {
   for (const course of courses) {
     const code = normalize(course.courseCode);
     if (!/^[A-Z0-9-]+$/.test(code)) continue; // never let a code become a path
-    await writeJson(path.join(courseDir, `${code}.json`), { course, resources: byCode.get(code) || [] });
+    // generated: lets the device tell whether its latest helpful vote is already in the counts.
+    await writeJson(path.join(courseDir, `${code}.json`), { course, resources: byCode.get(code) || [], generated: Date.now() });
     written.add(`${code}.json`);
   }
   // Remove files for courses that were deleted or unapproved
@@ -46,7 +47,7 @@ export async function buildStaticData(dataDir = process.env.DATA_DIR) {
 export function fileEntry(r) {
   return {
     id: r._id, code: r.courseCode, title: r.title, type: r.type, year: r.year, semester: r.semester,
-    url: r.fileUrl, name: r.fileName, size: r.fileSize, downloads: r.downloads,
+    url: r.fileUrl, name: r.fileName, size: r.fileSize, downloads: r.downloads, helpful: r.helpful,
     added: r.uploadDate, tags: r.tags,
   };
 }
