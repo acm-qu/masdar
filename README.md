@@ -27,23 +27,22 @@ I designed Masdar to be a comprehensive solution where:
 ## Technical Architecture
 
 ### Tech Stack
-- **Backend**: Node.js with Express.js
-- **Database**: MongoDB for storing course and resource metadata
-- **Storage**: AWS S3 / Cloudflare R2 for file storage
-- **Authentication**: JWT-based authentication for admin panel
-- **Deployment**: Vercel for seamless hosting
-- **Frontend**: Vanilla JavaScript with modern ES6+ features
+- **Backend**: Node.js (Express) behind LiteSpeed on cPanel ("Setup Node.js App"); Node only answers `/api`
+- **Database**: PostgreSQL 9.6 (schema in `source/scripts/schema.sql`, safe to re-run)
+- **Storage**: files on the account's disk under `/files/<id>/<name>`, served straight by LiteSpeed; uploads arrive in resumable 8 MB pieces
+- **Reads without Node**: an hourly job (and every admin change) writes the catalogue as static JSON (`/data/courses.json`, `/data/files.json`, `/data/course/<CODE>.json`), so browsing never touches the database
+- **Frontend**: plain ES modules, no build step; English and Arabic (right to left); Paper and Night themes
+- **Authentication**: one moderator password, a 30-day httpOnly session cookie
 
 ### Key Features
 
-I built the following features to make the platform as useful as possible:
-
-- Browse courses organized by department and category
-- Download lecture notes, past exams, and papers with one click
-- Submit your own resources to help other students
-- Request new courses that aren't yet available
-- Admin panel with secure authentication for content moderation
-- Fast content delivery through CDN integration
+- Search courses and files as you type (course codes with or without the space)
+- Browse the archive by college and department; a course page with file-type tabs and a year filter
+- Download with one click; mark a file as helpful, share it to WhatsApp, or report a problem
+- Save courses on your device and see how many files are new since your last visit
+- Share a file (up to 1 GB, several files are zipped, a dropped connection resumes) or request a course, no account needed
+- Everything in English and Arabic, on phones, tablets and desktops
+- A moderator console at `/admin`: review queue for files, courses and reports, approve or decline with a reason, files and courses tables
 
 ## Application Screenshots
 
@@ -85,78 +84,92 @@ I built the following features to make the platform as useful as possible:
 ## 🚀 Getting Started
 
 ### Prerequisites
-- Node.js (v14 or higher)
-- MongoDB instance
-- AWS S3 or Cloudflare R2 account
-- Environment variables configured
+- Node.js 22 or newer
+- PostgreSQL 9.6 or newer (locally: `docker run -d -p 5432:5432 -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=masdar postgres:9.6`)
 
 ### Installation
 
-1. **Clone the repository**
+1. **Clone and install**
    ```bash
-   git clone https://github.com/Ahmed-Elsheshtawy/qu-educational-content.git
-   cd qu-educational-content/source
-   ```
-
-2. **Install dependencies**
-   ```bash
+   git clone https://github.com/acm-qu/masdar.git
+   cd masdar/source
    npm install
    ```
 
-3. **Configure environment variables**
-   Create a `.env` file in the source directory:
+2. **Configure** a `source/.env` (never committed):
    ```env
-   MONGODB_URI=your_mongodb_connection_string
-   JWT_SECRET=your_jwt_secret_key
-   AWS_ACCESS_KEY_ID=your_aws_access_key
-   AWS_SECRET_ACCESS_KEY=your_aws_secret_key
-   AWS_REGION=your_aws_region
-   S3_BUCKET_NAME=your_bucket_name
+   DATABASE_URL=postgres://postgres:dev@localhost:5432/masdar
+   JWT_SECRET=a-long-random-string
+   ADMIN_PASSWORD=the-moderator-password
+   DATA_DIR=/absolute/path/to/data        # static JSON is written here
+   FILES_DIR=/absolute/path/to/files      # finished uploads
+   INCOMING_DIR=/absolute/path/to/incoming # uploads in progress
+   PORT=3000
    ```
 
-4. **Start the server**
+3. **Create the tables and the static data**
    ```bash
-   npm start
+   psql "$DATABASE_URL" -f scripts/schema.sql
+   node --env-file=.env scripts/cron.js hourly
    ```
 
-5. **Access the application**
-   Open your browser and navigate to `http://localhost:3000`
+4. **Run it and test it**
+   ```bash
+   node --env-file=.env server.js    # http://localhost:3000, console at /admin
+   npm test
+   ```
 
 ## Project Structure
 
 ```
 source/
-├── server.js              # Main Express server
-├── package.json           # Project dependencies
-├── vercel.json           # Vercel deployment config
+├── server.js                 # Express: /api only in production (static files locally)
+├── scripts/
+│   ├── schema.sql            # PostgreSQL 9.6 schema, idempotent
+│   └── cron.js               # hourly: rebuild static JSON · daily: clear abandoned uploads
+├── deploy/htaccess           # LiteSpeed rules: SPA fallback, /admin, old-link redirects
+├── test/                     # node --test (npm test)
 └── public/
-    ├── frontend/          # Client-side application
-    │   ├── index.html
-    │   ├── scripts/       # JavaScript modules
-    │   ├── styles/        # CSS stylesheets
-    │   └── views/         # HTML pages
-    ├── middleware/        # Authentication & JWT middleware
-    ├── routes/            # API route handlers
-    └── services/          # Business logic & external services
+    ├── frontend/
+    │   ├── index.html        # the student app
+    │   ├── admin.html        # the moderator console
+    │   ├── css/              # tokens.css (themes), motion.css, app.css, admin.css
+    │   └── js/
+    │       ├── main.js       # routing, page transitions, shared interactions
+    │       ├── router.js  i18n.js  store.js  data.js  html.js  …
+    │       ├── views/        # one module per page (home, course, search, archive, …)
+    │       └── admin/app.js  # the console
+    ├── middleware/           # session check, rate limiting
+    ├── routes/               # /api/resources, /api/courses, /api/uploads, /api/admin, /api/auth
+    └── services/             # PostgreSQL queries, static data build, disk files
 ```
+
+The redesign's scope, routes and deploy order are in [`docs/redesign.md`](docs/redesign.md).
 
 ## Security
 
-I took security seriously while building this platform:
-
-- Implemented JWT-based authentication for all administrative functions
-- Used secure cookie handling for session management
-- Set up environment-based configuration to protect sensitive credentials
-- Protected admin routes to ensure only authorized users can moderate content
+- Every value shown on a page is escaped by default (`js/html.js`), because titles, tags and notes come from anonymous submissions
+- Moderator sign-in compares the password in constant time and keeps the session in an httpOnly, SameSite cookie for 30 days
+- Submissions, downloads, helpful votes, reports and sign-in attempts are rate-limited per IP
+- Uploads accept only document, image and archive types, are stored under random ids, and are paced to the account's disk I/O allowance
+- A file only goes live after a moderator approves it, and only once its course is live
 
 ## API Endpoints
 
+Public (students):
+
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/api/courses` | GET | Retrieve all courses |
-| `/api/resources` | GET | Retrieve all resources |
-| `/api/auth/login` | POST | Admin authentication |
-| `About the Author
+| `/api/uploads` | POST, PUT `/:id`, POST `/:id/complete` | Resumable upload in 8 MB pieces |
+| `/api/resources/submit` | POST | Share a file (goes to review) |
+| `/api/courses/request` | POST | Request a course (goes to review) |
+| `/api/resources/:id/download` | POST | Count a download |
+| `/api/resources/:id/helpful` | POST | Helpful on/off |
+| `/api/resources/:id/report` | POST | Report a problem |
+
+Moderators (`/api/admin`, signed in via `/api/auth/login`): `stats`, `queue`, `files`, `course-list`, `reports`, approve and decline (with a reason) for files and courses, edit and delete. Browsing data is static JSON under `/data`, not an API.
+
+## About the Author
 
 My name is **Ahmed Elsheshtawy**, and I'm a student at Qatar University. I built this platform because I experienced firsthand the frustration of not having easy access to academic resources. I wanted to create something that would make student life easier and foster a culture of collaboration and knowledge sharing.
 
