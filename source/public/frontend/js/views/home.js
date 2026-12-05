@@ -20,19 +20,7 @@ export async function render() {
   const empty = html`<li class="empty-line">${t('home.empty')}</li>`;
 
   const content = html`
-    <section class="home-hero" aria-label="${t('search.label')}">
-      <div class="home-intro">
-        <h1>${wordmark()}</h1>
-        <p class="hint">${hint()}</p>
-      </div>
-      <form role="search" action="${href('/search')}" data-search-form>
-        <div class="search-field big">
-          ${icon('search', 26)}
-          <input type="search" name="q" aria-label="${t('search.label')}" placeholder="${t('search.placeholder')}" autocomplete="off" enterkeyhint="search">
-          <kbd aria-hidden="true" dir="ltr">⌘K</kbd>
-        </div>
-      </form>
-    </section>
+    ${hero()}
     <div class="page">
       <div class="home-lists">
         <section class="section" aria-labelledby="h-top">
@@ -63,25 +51,48 @@ let observer;
 let sizer;
 function mount(root) {
   observer?.disconnect();
-  sizer?.disconnect();
-  const hero = root.querySelector('.home-hero');
-  const intro = root.querySelector('.home-intro');
-  if (hero && intro && 'ResizeObserver' in window) {
-    const fit = () => {
-      hero.style.setProperty('--pattern-top', `${Math.max(0, hero.getBoundingClientRect().top + window.scrollY)}px`);
-      hero.style.setProperty('--pattern-h', `${Math.max(0, intro.offsetTop - 8)}px`);
-    };
-    sizer = new ResizeObserver(fit); // also catches the web font arriving and the hint rewrapping
-    sizer.observe(hero);
-    sizer.observe(intro);
-    fit();
-  }
+  sizePattern(root);
   const form = root.querySelector('.home-hero form');
   if (!form || !('IntersectionObserver' in window)) return document.body.classList.add('dock-on');
   observer = new IntersectionObserver(([entry]) => {
     if (document.body.classList.contains('page-home')) document.body.classList.toggle('dock-on', !entry.isIntersecting);
   });
   observer.observe(form);
+}
+
+// The lattice above the wordmark (phones) runs from the top of the screen down to the title.
+// Also used by the loading skeleton, which shows the same hero.
+export function sizePattern(root) {
+  sizer?.disconnect();
+  const hero = root.querySelector('.home-hero');
+  const intro = root.querySelector('.home-intro');
+  if (!hero || !intro || !('ResizeObserver' in window)) return;
+  const fit = () => {
+    hero.style.setProperty('--pattern-top', `${Math.max(0, hero.getBoundingClientRect().top + window.scrollY)}px`);
+    hero.style.setProperty('--pattern-h', `${Math.max(0, intro.offsetTop - 8)}px`);
+  };
+  sizer = new ResizeObserver(fit); // also catches the web font arriving and the hint rewrapping
+  sizer.observe(hero);
+  sizer.observe(intro);
+  fit();
+}
+
+// The part of Home that needs no data; the loading skeleton shows it as is.
+export function hero() {
+  return html`
+    <section class="home-hero" aria-label="${t('search.label')}">
+      <div class="home-intro">
+        <h1>${wordmark()}</h1>
+        <p class="hint">${hint()}</p>
+      </div>
+      <form role="search" action="${href('/search')}" data-search-form>
+        <div class="search-field big">
+          ${icon('search', 26)}
+          <input type="search" name="q" aria-label="${t('search.label')}" placeholder="${t('search.placeholder')}" autocomplete="off" enterkeyhint="search">
+          <kbd aria-hidden="true" dir="ltr">⌘K</kbd>
+        </div>
+      </form>
+    </section>`;
 }
 
 // "Type a QU course code, like MATH 101, to …" with the code isolated left-to-right.

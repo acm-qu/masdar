@@ -227,7 +227,28 @@ body.bars-hidden .dock { transform: translateY(calc(var(--tabbar-h) + env(safe-a
 .empty-line { padding: 20px 0; color: var(--ink-2); border-bottom: 1px solid var(--rule); }
 
 /* skeleton rows while data loads */
-.skel { height: 14px; border-radius: 4px; background: var(--sunken); position: relative; overflow: hidden; }
+.skel { display: block; flex: none; max-width: 100%; height: 14px; border-radius: 4px; background: var(--sunken); position: relative; overflow: hidden; }
+/* Page skeletons (js/skeleton.js): shapes sized like what they stand in for. */
+.skeleton .row-text, .skeleton .course-title, .skeleton .pane-head, .skeleton .file-text, .skeleton .choice-text { gap: 8px; }
+.skeleton .page-head { gap: 12px; }
+.skeleton .skel-row { pointer-events: none; }
+.skeleton .course-link.skel-row { min-height: 64px; }
+.skeleton .course-link .name { display: block; }
+.skel-circle { width: 44px; height: 44px; border-radius: 50%; }
+.skel-rank { display: flex; align-items: center; }
+.skel-tabs { min-height: 48px; align-items: center; gap: 24px; }
+.skel-field { display: flex; flex-direction: column; gap: 8px; }
+.skel-input { height: 48px; border-radius: var(--radius-2); }
+.skel-search { color: var(--ink-3); }
+.skel-query { color: var(--ink); }
+.skel-card { pointer-events: none; border-color: var(--rule); }
+.skel-college { display: flex; flex-direction: column; gap: 8px; padding: 18px 0; border-bottom: 1px solid var(--rule); }
+.skeleton .archive-pane { gap: 6px; }
+.skeleton .pane-link { min-height: 32px; }
+.skeleton .file-tools { gap: 8px; }
+.skeleton .course-actions .skel { border-radius: var(--radius-2); }
+.skeleton .file-icon { background: var(--sunken); }
+.skeleton > * { animation: m-fade var(--t-mid) var(--ease) both; }
 .skel::after {
   content: ""; position: absolute; inset: 0; transform: translateX(-100%);
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--surface) 70%, transparent), transparent);

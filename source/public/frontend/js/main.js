@@ -6,6 +6,7 @@ import { renderShell } from './shell.js';
 import { stagger, reveal, replay, wait, reducedMotion } from './motion.js';
 import * as store from './store.js';
 import { countDownload } from './data.js';
+import { skeleton, afterSkeleton } from './skeleton.js';
 
 // App entry: routing, page transitions, theme and language, and the shared interactions.
 
@@ -41,7 +42,15 @@ async function render() {
   const ctx = { params: route.params, query: loc.query, path: loc.path };
 
   // Show a skeleton only if the page takes a moment (cached data renders instantly).
-  const slow = setTimeout(() => { if (id === renderId) view().innerHTML = skeleton(); }, 150);
+  // It mirrors the page coming in, inside that page's own frame (body class, active tab, dock).
+  const slow = setTimeout(() => {
+    if (id !== renderId) return;
+    document.body.className = [`page-${route.view}`, route.view === 'search' ? '' : 'has-dock'].join(' ');
+    renderShell(route.section, { query: ctx.query.get('q') || '' });
+    view().classList.remove('m-page-out');
+    view().innerHTML = skeleton({ ...route, query: ctx.query });
+    afterSkeleton(route, view());
+  }, 150);
   let page;
   try {
     const mod = VIEWS[route.view] ? await VIEWS[route.view]() : null;
@@ -90,11 +99,6 @@ function applyLang() {
 export function navigate(url, { replace = false } = {}) {
   if (replace) history.replaceState(null, '', url); else history.pushState(null, '', url);
   render();
-}
-
-function skeleton() {
-  const row = html`<li class="row" style="padding:20px 0;display:block"><div class="skel" style="width:60%;height:18px"></div><div class="skel" style="width:35%;margin-top:10px"></div></li>`;
-  return String(html`<div class="page" style="padding-top:48px" aria-busy="true"><ul class="rows" aria-hidden="true">${[row, row, row, row]}</ul></div>`);
 }
 
 function errorPage() {
