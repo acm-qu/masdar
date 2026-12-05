@@ -72,7 +72,9 @@ export function render({ query }) {
       const c = res.data?.courseCode;
       if (res.data?.code === 'course_exists' || res.data?.code === 'course_pending') {
         return showError(html`${t(`error.${res.data.code}`, { code: c })}
-          ${res.data.code === 'course_exists' ? html` <a href="${href(`/c/${encodeURIComponent(normCode(c))}`)}">${t('error.openCourse', { code: c })}</a>` : ''}`);
+          ${res.data.code === 'course_exists'
+            ? html` <a href="${href(`/c/${encodeURIComponent(normCode(c))}`)}">${t('error.openCourse', { code: c })}</a>`
+            : html` <a href="${href(`/contribute/file?course=${encodeURIComponent(normCode(c))}`)}">${t('request.shareFor', { code: c })}</a>`}`);
       }
       showError(res.message);
     });

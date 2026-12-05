@@ -712,3 +712,16 @@ dialog.sheet.closing, dialog.sheet.closing::backdrop { animation: m-fade var(--t
 .about .lead { max-width: 60ch; }
 .about-sections { display: flex; flex-direction: column; gap: 28px; margin-top: 36px; }
 .about-sections section { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; padding-top: 20px; border-top: 1px solid var(--rule); }
+.more-fields { border-top: 1px solid var(--rule); padding-top: 4px; }
+.more-fields summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--accent-text); font-weight: 500; list-style: none; }
+.more-fields summary::-webkit-details-marker { display: none; }
+.more-fields summary::before { content: "+"; width: 20px; font-size: 18px; }
+.more-fields[open] summary::before { content: "−"; }
+.more-fields[open] > :not(summary) { animation: m-fade-up var(--t-mid) var(--ease) both; }
+.more-fields .field + .field { margin-top: 14px; }
+.more-fields .meta { margin-top: 6px; }
+.form textarea {
+  width: 100%; min-height: 88px; padding: 12px 14px; border: 1px solid var(--rule-strong); border-radius: var(--radius-2);
+  background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; resize: vertical;
+}
+.form textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--ink); }

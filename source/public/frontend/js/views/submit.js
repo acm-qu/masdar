@@ -1,7 +1,7 @@
 import { html } from '../html.js';
 import { icon } from '../icons.js';
 import { t, typeLabel, fileSize, semesterLabel } from '../i18n.js';
-import { href } from '../router.js';
+import { href, setLeaveGuard } from '../router.js';
 import { postJson } from '../api.js';
 import { loadCourses, normCode, prettyCode } from '../data.js';
 import { departmentName } from '../qu.js';
@@ -52,13 +52,21 @@ export async function render({ query }) {
                   ${TYPES.map((ty) => html`<option value="${ty}">${typeLabel(ty)}</option>`)}
                 </select></label>
               <label class="field year-field"><span class="label">${t('submit.year')}</span>
-                <input name="year" type="number" inputmode="numeric" required min="1977" max="${year + 1}" value="${year}" dir="ltr"></label>
+                <input name="year" type="number" inputmode="numeric" required min="1977" max="${year + 1}" placeholder="${year}" dir="ltr"></label>
               <label class="field grow"><span class="label">${t('submit.semester')}</span>
                 <select name="semester">
                   <option value="">${t('submit.anySemester')}</option>
                   ${SEMESTERS.map((s) => html`<option value="${s}">${semesterLabel(s)}</option>`)}
                 </select></label>
             </div>
+            <details class="more-fields">
+              <summary>${t('submit.more')}</summary>
+              <label class="field"><span class="label">${t('submit.description')}</span>
+                <textarea name="description" rows="3" maxlength="2000" placeholder="${t('submit.descriptionPh')}"></textarea></label>
+              <label class="field"><span class="label">${t('submit.tags')}</span>
+                <input name="tags" maxlength="300" placeholder="${t('submit.tagsPh')}" aria-describedby="tags-hint"></label>
+              <p id="tags-hint" class="meta">${t('submit.tagsHint')}</p>
+            </details>
           </section>
 
           <section class="form-section" aria-labelledby="s-file">
@@ -200,10 +208,12 @@ export async function render({ query }) {
       if (state.useLink) form.elements.link.focus();
     });
 
-    // Leaving the site mid-upload loses it; ask first.
+    // Leaving mid-upload loses it; ask first, both for links inside Masdar and for closing the tab.
+    const uploading = () => !!(state.upload && !state.completed && state.pct < 100 && !state.failed);
+    setLeaveGuard(() => (form.isConnected && uploading() ? t('submit.leave') : null));
     const guard = (e) => {
       if (!form.isConnected) return window.removeEventListener('beforeunload', guard);
-      if (state.upload && !state.completed && state.pct < 100 && !state.failed) { e.preventDefault(); e.returnValue = t('submit.leave'); }
+      if (uploading()) { e.preventDefault(); e.returnValue = t('submit.leave'); }
     };
     window.addEventListener('beforeunload', guard);
 
@@ -245,6 +255,8 @@ export async function render({ query }) {
       const res = await postJson('/api/resources/submit', {
         courseCode: code, title: f.title.value.trim(), type: f.type.value, year: f.year.value,
         semester: f.semester.value || undefined, ...file,
+        description: f.description.value.trim(),
+        tags: f.tags.value.split(/[,،]/).map((x) => x.trim()).filter(Boolean),
       });
       state.sending = false;
       send.disabled = false;
