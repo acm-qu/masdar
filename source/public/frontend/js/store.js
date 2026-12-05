@@ -52,3 +52,12 @@ export function setHelpful(id, on, generated = 0) {
   votes[id] = { on, pending: prev.pending + (on ? 1 : -1), gen: generated };
   write('helpful', votes);
 }
+
+// Courses this device requested ({ code, name }), so the share form knows them while they are
+// still in review (only approved courses are in the static data).
+export const requestedCourses = () => read('requested', []);
+export function addRequested(course) {
+  const code = String(course.courseCode || '').replace(/\s+/g, '').toUpperCase();
+  const list = requestedCourses().filter((c) => c.code !== code);
+  write('requested', [{ code, name: course.courseName }, ...list].slice(0, 20));
+}
