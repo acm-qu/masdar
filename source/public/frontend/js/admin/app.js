@@ -119,7 +119,9 @@ async function render() {
   if (id !== renderId) return;
   document.title = `${page.title} · Masdar admin`;
   shell(page.section);
-  view().innerHTML = String(page.content);
+  const fresh = view().cloneNode(false); // drops the previous page's listeners
+  view().replaceWith(fresh);
+  fresh.innerHTML = String(page.content);
   stagger(view());
   replay(view(), 'm-page');
   page.mount?.(view());
@@ -128,7 +130,7 @@ const firstTab = (queue) => (queue.files.length ? 'files' : queue.courses.length
 
 function go(url, { replace = false } = {}) {
   if (replace) history.replaceState(null, '', url); else history.pushState(null, '', url);
-  window.scrollTo(0, 0);
+  if (!replace) window.scrollTo(0, 0);
   render();
 }
 
@@ -355,15 +357,19 @@ async function fileItem(id, queue) {
       </div>`,
     mount(root) {
       const form = root.querySelector('[data-file-form]');
-      const after = (msg) => { toast(msg); go(next ? `/admin/review/file/${next._id}` : '/admin/review?tab=files', { replace: true }); };
+      const after = (msg) => { toast(msg); go(next ? `/admin/review/file/${next._id}` : '/admin/review?tab=files', { replace: true }); window.scrollTo(0, 0); };
       root.querySelector('[data-approve]').addEventListener('click', async (e) => {
+        const button = e.currentTarget; // currentTarget is gone after the first await
         if (!form.reportValidity()) return;
-        e.currentTarget.disabled = true;
+        button.disabled = true;
         try {
           await saveFile(f, form);
-          await api('POST', `/files/${id}/approve`, { withCourse: newCourse });
-          after(newCourse ? `${f.courseCode} and the file are live` : 'Approved. It goes live within a minute.');
-        } catch (err) { e.currentTarget.disabled = false; failed(err); }
+          // The course code may just have changed: decide "approve both" on the saved file.
+          const saved = await api('GET', `/files/${id}`);
+          const withCourse = saved.courseStatus === 'pending';
+          await api('POST', `/files/${id}/approve`, { withCourse });
+          after(withCourse ? `${saved.courseCode} and the file are live` : 'Approved. It goes live within a minute.');
+        } catch (err) { button.disabled = false; failed(err); }
       });
       root.querySelector('[data-decline]').addEventListener('click', () => declineSheet({
         label: `${f.title} · ${f.courseCode}${newCourse ? ' (new course)' : ''}`,
@@ -471,15 +477,16 @@ async function courseItem(id, queue) {
       </div>`,
     mount(root) {
       const form = root.querySelector('[data-course-form]');
-      const after = (msg) => { toast(msg); go(next ? `/admin/review/course/${next._id}` : '/admin/review?tab=courses', { replace: true }); };
+      const after = (msg) => { toast(msg); go(next ? `/admin/review/course/${next._id}` : '/admin/review?tab=courses', { replace: true }); window.scrollTo(0, 0); };
       root.querySelector('[data-approve]').addEventListener('click', async (e) => {
+        const button = e.currentTarget;
         if (!form.reportValidity()) return;
-        e.currentTarget.disabled = true;
+        button.disabled = true;
         try {
           await saveCourse(c, form);
           await api('PUT', `/courses/${id}/approve`);
           after(`${c.courseCode} is live`);
-        } catch (err) { e.currentTarget.disabled = false; failed(err); }
+        } catch (err) { button.disabled = false; failed(err); }
       });
       root.querySelector('[data-decline]').addEventListener('click', () => declineSheet({
         label: `${c.courseCode} ${c.courseName}`,

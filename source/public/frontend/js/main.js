@@ -64,7 +64,10 @@ async function render() {
   document.body.className = [`page-${route.view}`, page.dock ? 'has-dock' : ''].join(' ');
   renderShell(page.section ?? route.section, { query: ctx.query.get('q') || '', back: page.back });
 
-  const el = view();
+  // A fresh element per page: listeners a page attached to its root leave with it, instead of
+  // piling up and firing once per earlier visit.
+  const el = view().cloneNode(false);
+  view().replaceWith(el);
   el.classList.remove('m-page-out');
   el.innerHTML = String(page.content);
   stagger(el);
