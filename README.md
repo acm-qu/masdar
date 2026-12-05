@@ -83,6 +83,10 @@ I designed Masdar to be a comprehensive solution where:
 
 ## 🚀 Getting Started
 
+**Quick start:** with Node 24+ and Docker installed, run `./run-local.sh` from the repo root. It
+creates the database container, `source/.env` (printing the moderator password) and the local
+folders on the first run, then serves http://localhost:3000. The steps below do the same by hand.
+
 ### Prerequisites
 - Node.js 24 or newer
 - PostgreSQL 9.6 or newer (locally: `docker run -d -p 5432:5432 -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=masdar postgres:9.6`)

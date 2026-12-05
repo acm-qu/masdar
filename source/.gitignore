@@ -51,3 +51,5 @@ coverage/
 
 # Misc
 .cache/
+# ./run-local.sh: local database data, uploads and static data
+.local/
