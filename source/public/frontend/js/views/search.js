@@ -97,8 +97,21 @@ function scoreFile(f, tokens, compactQ, course) {
   return s + Math.min(Math.log2((f.downloads || 0) + 1), 8);
 }
 
+// Best matches first. Shared with the suggestions under the search fields (js/typeahead.js).
+export function findMatches(q, courses, files, byCode, { maxCourses = MAX_COURSES, maxFiles = MAX_FILES } = {}) {
+  const tokens = tokensOf(q);
+  const compactQ = fold(q.replace(/\s+/g, ''));
+  const top = (list, score, n) => list.map((x) => ({ x, s: score(x) })).filter((m) => m.s > 0)
+    .sort((a, b) => b.s - a.s).slice(0, n).map((m) => m.x);
+  return {
+    tokens,
+    courses: top(courses, (c) => scoreCourse(c, tokens, compactQ), maxCourses),
+    files: top(files, (f) => scoreFile(f, tokens, compactQ, byCode.get(normCode(f.code))), maxFiles),
+  };
+}
+
 // Wrap the parts of a title that match any word in <mark>.
-function highlight(text, tokens) {
+export function highlight(text, tokens) {
   const words = tokens.filter((w) => w.length > 1).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   if (!words.length) return esc(text);
   const re = new RegExp(`(${words.join('|')})`, 'gi');
@@ -129,12 +142,7 @@ function results(q, sort, courses, files, byCode) {
       </section>` : ''}`;
   }
 
-  const tokens = tokensOf(q);
-  const compactQ = fold(q.replace(/\s+/g, ''));
-  const foundCourses = courses.map((c) => ({ c, s: scoreCourse(c, tokens, compactQ) })).filter((x) => x.s > 0)
-    .sort((a, b) => b.s - a.s).slice(0, MAX_COURSES).map((x) => x.c);
-  const foundFiles = files.map((f) => ({ f, s: scoreFile(f, tokens, compactQ, byCode.get(normCode(f.code))) })).filter((x) => x.s > 0)
-    .sort((a, b) => b.s - a.s).slice(0, MAX_FILES).map((x) => x.f);
+  const { tokens, courses: foundCourses, files: foundFiles } = findMatches(q, courses, files, byCode);
   const total = foundCourses.length + foundFiles.length;
 
   if (!total) return noMatch(q);
