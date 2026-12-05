@@ -1,0 +1,5 @@
+# data/.htaccess: generated catalogue JSON; fresh within a minute of an admin change.
+Options -Indexes
+<IfModule mod_headers.c>
+  Header set Cache-Control "public, max-age=60"
+</IfModule>
