@@ -65,3 +65,14 @@ CREATE TABLE IF NOT EXISTS declines (
   created_at  timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS declines_created ON declines (created_at);
+
+-- One helpful vote per device and file. ip_hash (a keyed hash, never the address) caps how many
+-- votes one network can give a file, so a script can't inflate it without limit.
+CREATE TABLE IF NOT EXISTS helpful_votes (
+  resource_id text NOT NULL REFERENCES resources(id) ON DELETE CASCADE,
+  device      text NOT NULL,
+  ip_hash     text NOT NULL,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (resource_id, device)
+);
+CREATE INDEX IF NOT EXISTS helpful_votes_ip ON helpful_votes (resource_id, ip_hash);

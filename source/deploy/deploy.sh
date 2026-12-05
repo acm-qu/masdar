@@ -56,4 +56,4 @@ REMOTE
 echo "→ Smoke test"
 curl -fsS -o /dev/null -w "  /                 %{http_code}\n" https://masdar.qu.acm.org/
 curl -fsS -o /dev/null -w "  /data/courses.json %{http_code}\n" https://masdar.qu.acm.org/data/courses.json
-curl -fsS -o /dev/null -w "  /api/courses      %{http_code}\n" https://masdar.qu.acm.org/api/courses
+curl -sS -o /dev/null -w "  /api/admin/me     %{http_code} (401 = API up)\n" https://masdar.qu.acm.org/api/admin/me

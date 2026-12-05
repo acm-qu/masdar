@@ -6,7 +6,7 @@ import { openSheet, toast } from './sheet.js';
 import { postJson } from './api.js';
 import { normCode, prettyCode } from './data.js';
 import * as store from './store.js';
-import { downloadButton, code } from './components.js';
+import { code } from './components.js';
 import { replay } from './motion.js';
 
 // File and course actions shared by the course page and search: helpful, share, report, and
@@ -29,7 +29,7 @@ export async function toggleHelpful(f, generated) {
   const on = !store.helpfulState(f.id, generated).on;
   store.setHelpful(f.id, on, generated);
   refreshHelpful(f, generated);
-  const res = await postJson(`/api/resources/${encodeURIComponent(f.id)}/helpful`, { on });
+  const res = await postJson(`/api/resources/${encodeURIComponent(f.id)}/helpful`, { on, device: store.deviceId() });
   if (!res.ok) {
     store.setHelpful(f.id, !on, generated); // undo locally
     refreshHelpful(f, generated);
@@ -171,4 +171,3 @@ export function fileActionsSheet(file, course, generated) {
   });
 }
 
-export { downloadButton };

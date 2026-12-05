@@ -63,3 +63,13 @@ export function addRequested(course) {
   const list = requestedCourses().filter((c) => c.code !== code);
   write('requested', [{ code, name: course.courseName }, ...list].slice(0, 20));
 }
+
+// A random id for this browser, so a helpful vote counts once per device. Not tied to a person.
+export function deviceId() {
+  let id = read('device', null);
+  if (!id) {
+    id = globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+    write('device', id);
+  }
+  return id;
+}
