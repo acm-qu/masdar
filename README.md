@@ -1,192 +1,127 @@
-# Masdar - Qatar University Academic Resource Platform
+# Masdar · مصدر
 
-> A centralized platform for Qatar University students to access, share, and request educational resources including lecture notes, past exams, papers, and course materials.
+Resources for Qatar University courses, in one place, in English and Arabic.
+Students search, browse by college and department, and download with one click, with no account.
+Anyone can share a file or request a course; a moderator reviews each one before it goes live.
 
-## Why I Built This
+Live at **https://masdar.qu.acm.org** · moderator console at `/admin`.
+The original project write-up is kept in [`legacy-readme.md`](legacy-readme.md).
 
-As a student at Qatar University, I noticed a recurring problem that affected me and my peers. We were all struggling to find academic materials - lecture notes, past exams, study guides - because everything was scattered across different platforms, WhatsApp groups, and personal collections. There was no central place where we could reliably access or share these resources.
+## Tech stack
 
-I saw students spending hours searching for materials that someone else already had. I watched as valuable resources got lost because there was no organized system to preserve them. Course materials that could help future students were trapped in individual devices or forgotten group chats.
+| Layer | What | Why |
+|---|---|---|
+| Hosting | cPanel (CloudLinux, LiteSpeed) on the ACM QU account | Shared account with hard limits (CPU, memory, disk I/O, processes) |
+| Web server | LiteSpeed serves the frontend, the catalogue JSON and the files directly | Students' reads never start Node or touch the database |
+| API | Node.js 24 + Express 5 under cPanel "Setup Node.js App" (`/api` only) | Writes only: uploads, submissions, votes, reports, moderation |
+| Database | PostgreSQL 9.6 (`pg`) | Courses, files, reports, decline reasons, helpful votes |
+| Files | The account's disk: `files/` (public) and `incoming/done/` (in review) | Free storage; LiteSpeed streams downloads |
+| Frontend | Plain ES modules, no build step, no framework | Small, fast, nothing to compile on the server |
+| Languages and themes | English and Arabic (right to left); Paper and Night | Built in from the start, not translated afterwards |
+| Auth | One moderator password, 30-day httpOnly SameSite cookie (JWT) | Students never sign in |
+| Resource limits | [acm-qu/resource-manager](https://github.com/acm-qu/resource-manager) | Uploads pace their disk writes to its live allowance; cron jobs run under `rm-run` |
 
-That's when I decided to build **Masdar** - a platform that would solve these problems for our university community.
+Runtime dependencies: `express`, `pg`, `jsonwebtoken`, `cookie-parser`. Nothing else.
 
-## What Masdar Does
+## High-level system design
 
-I designed Masdar to be a comprehensive solution where:
-
-- **Everything is in one place**: All course materials are centralized and easy to access, so you don't have to hunt through multiple channels to find what you need.
-
-- **Students contribute together**: The platform is community-driven. Anyone can submit resources for existing courses or request new courses to be added, making it a collaborative space.
-
-- **Navigation is simple**: I built an intuitive interface that lets you browse courses by department and quickly find the materials you're looking for.
-
-- **It's secure and scalable**: I implemented JWT authentication for administrative functions and used cloud-based storage to ensure the platform can grow with our needs.
-
-- **Downloads are fast**: By leveraging Cloudflare R2 for storage, I ensured that accessing and downloading content is quick and reliable.
-
-## Technical Architecture
-
-### Tech Stack
-- **Backend**: Node.js with Express.js
-- **Database**: MongoDB for storing course and resource metadata
-- **Storage**: AWS S3 / Cloudflare R2 for file storage
-- **Authentication**: JWT-based authentication for admin panel
-- **Deployment**: Vercel for seamless hosting
-- **Frontend**: Vanilla JavaScript with modern ES6+ features
-
-### Key Features
-
-I built the following features to make the platform as useful as possible:
-
-- Browse courses organized by department and category
-- Download lecture notes, past exams, and papers with one click
-- Submit your own resources to help other students
-- Request new courses that aren't yet available
-- Admin panel with secure authentication for content moderation
-- Fast content delivery through CDN integration
-
-## Application Screenshots
-
-### Home Page
-<p align="center">
-  <img src="images/HomeScreen.png" alt="Masdar Home Page" width="800"/>
-</p>
-
-*Browse all available courses and resources organized by department*
-
-### Course Details
-<p align="center">
-  <img src="images/CourseDetail.png" alt="Course Detail View" width="800"/>
-</p>
-
-*View detailed information about courses and download available materials*
-
-### Submit Resources
-<p align="center">
-  <img src="images/SubmitResource.png" alt="Submit Resource Page" width="800"/>
-</p>
-
-*Students can contribute by submitting resources for existing courses*
-
-### Request New Courses
-<p align="center">
-  <img src="images/SubmitCourse.png" alt="Request Course Page" width="800"/>
-</p>
-
-*Request courses that aren't yet available on the platform*
-
-### About Page
-<p align="center">
-  <img src="images/AboutPage.png" alt="About Page" width="800"/>
-</p>
-
-*Learn more about the platform's mission and features*
-
-## 🚀 Getting Started
-
-### Prerequisites
-- Node.js (v14 or higher)
-- MongoDB instance
-- AWS S3 or Cloudflare R2 account
-- Environment variables configured
-
-### Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/Ahmed-Elsheshtawy/qu-educational-content.git
-   cd qu-educational-content/source
-   ```
-
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
-
-3. **Configure environment variables**
-   Create a `.env` file in the source directory:
-   ```env
-   MONGODB_URI=your_mongodb_connection_string
-   JWT_SECRET=your_jwt_secret_key
-   AWS_ACCESS_KEY_ID=your_aws_access_key
-   AWS_SECRET_ACCESS_KEY=your_aws_secret_key
-   AWS_REGION=your_aws_region
-   S3_BUCKET_NAME=your_bucket_name
-   ```
-
-4. **Start the server**
-   ```bash
-   npm start
-   ```
-
-5. **Access the application**
-   Open your browser and navigate to `http://localhost:3000`
-
-## Project Structure
-
-```
-source/
-├── server.js              # Main Express server
-├── package.json           # Project dependencies
-├── vercel.json           # Vercel deployment config
-└── public/
-    ├── frontend/          # Client-side application
-    │   ├── index.html
-    │   ├── scripts/       # JavaScript modules
-    │   ├── styles/        # CSS stylesheets
-    │   └── views/         # HTML pages
-    ├── middleware/        # Authentication & JWT middleware
-    ├── routes/            # API route handlers
-    └── services/          # Business logic & external services
+```mermaid
+flowchart LR
+  student([Student browser]) -->|pages, JS, CSS| LS[LiteSpeed]
+  student -->|"/data/*.json (catalogue)"| LS
+  student -->|"/files/id/name (downloads)"| LS
+  student -->|"/api: upload, submit, vote, report"| LS
+  moderator([Moderator]) -->|"/admin + /api/admin"| LS
+  LS -->|static| DOC[(docroot: frontend, data/, files/)]
+  LS -->|/api only| NODE[Node API]
+  NODE --> PG[(PostgreSQL 9.6)]
+  NODE -->|pieces, finished uploads| INC[(incoming/ + incoming/done/)]
+  NODE -->|rebuild after each admin change| BUILD[Catalogue build]
+  CRON[cron: hourly / daily / weekly] --> BUILD
+  BUILD -->|reads| PG
+  BUILD -->|writes JSON| DOC
+  BUILD -->|moves approved files public, others private| DOC
+  NODE -. paces disk writes .-> RM[resource-manager state.json]
 ```
 
-## Security
+**Reads are static.** Everything a student browses comes from three kinds of JSON files that LiteSpeed serves
+from disk: `courses.json`, `files.json` and `course/<CODE>.json`. Node writes them after every moderator change
+and once an hour. Search, filters, Home's lists and the course pages all work in the browser on that data, so
+a busy exam week costs the account almost nothing. Measured: 20 simultaneous 137 MB downloads used 0.4 MB/s of
+the account's disk I/O.
 
-I took security seriously while building this platform:
+**Writes go through Node.** An upload arrives in resumable 8 MB pieces into a private folder. The submission
+creates a *pending* file. A moderator approves or declines it in the console; approving moves the file into the
+public folder and rebuilds the catalogue. Nothing is public before review.
 
-- Implemented JWT-based authentication for all administrative functions
-- Used secure cookie handling for session management
-- Set up environment-based configuration to protect sensitive credentials
-- Protected admin routes to ensure only authorized users can moderate content
+**The disk always matches the database.** Approved files live in `files/`, everything else in `incoming/done/`.
+One function syncs them on every rebuild, so changing a file's status in the console is enough.
 
-## API Endpoints
+**Limits are respected by design.** Upload pieces wait for disk-write budget from resource-manager. Cron jobs run
+under its `rm-run` wrapper, and the weekly backup is niced, ioniced, rate-limited and hard-linked. Under 5
+simultaneous 300 MB uploads the account averaged 26 MB/s of writes against a 27 MB/s target.
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/api/courses` | GET | Retrieve all courses |
-| `/api/resources` | GET | Retrieve all resources |
-| `/api/auth/login` | POST | Admin authentication |
-| `About the Author
+Details for every part are in [`docs/lld/`](docs/lld/README.md).
 
-My name is **Ahmed Elsheshtawy**, and I'm a student at Qatar University. I built this platform because I experienced firsthand the frustration of not having easy access to academic resources. I wanted to create something that would make student life easier and foster a culture of collaboration and knowledge sharing.
+## Folder structure
 
-If you have questions, suggestions, or just want to connect, feel free to reach out:
+```
+.
+├── README.md                 this file
+├── legacy-readme.md          the original project write-up
+├── run-local.sh              one command to run Masdar locally (Docker + Node 24)
+├── docs/
+│   ├── redesign.md           the redesign's scope, milestones and deploy order
+│   └── lld/                  low-level design, one file per feature area
+├── images/                   screenshots used by legacy-readme.md
+└── source/
+    ├── server.js             Express app: /api routes (+ static files in development)
+    ├── package.json          scripts: start, dev, test, build-data, seed
+    ├── deploy/
+    │   ├── deploy.sh         upload a release, apply the schema, publish the frontend, restart, rebuild
+    │   ├── start.cjs         startup file registered in cPanel "Setup Node.js App"
+    │   ├── htaccess          LiteSpeed rules for the docroot (SPA fallback, /admin, old links)
+    │   ├── htaccess-data     cache rules for /data
+    │   ├── htaccess-files    /files: never executable, immutable caching
+    │   └── backup.sh         weekly backup of the database and files (latest only)
+    ├── scripts/
+    │   ├── schema.sql        PostgreSQL 9.6 schema, safe to apply repeatedly
+    │   ├── cron.js           hourly: rebuild the catalogue · daily: delete abandoned uploads
+    │   └── seed.js           sample data for an empty local database
+    ├── test/                 node --test: upload API, moderation rules, frontend helpers
+    └── public/
+        ├── routes/           /api endpoints: uploads, resources, courses, auth, admin
+        ├── services/         SQL (pgService, *DbService, adminService), catalogue build,
+        │                     file visibility (localFileService), disk-write pacing (ioBudget)
+        ├── middleware/       session check (jwtMiddleware), per-IP rate limits
+        └── frontend/
+            ├── index.html    the student app shell
+            ├── admin.html    the moderator console shell
+            ├── css/          tokens.css (themes), motion.css, app.css, admin.css
+            └── js/
+                ├── main.js       routing, page transitions, loading skeletons, shared clicks
+                ├── views/        one module per page: home, course, search, archive, saved,
+                │                 contribute, submit, request, about
+                ├── admin/app.js  the moderator console
+                └── …             router, i18n, data, store, html escaping, upload, sheets,
+                                  dropdowns, suggestions, college/major filter, icons
+```
 
-- GitHub: [@Ahmed-Elsheshtawy](https://github.com/Ahmed-Elsheshtawy)
-- Project Repository: [QU Academic Content Platform](https://github.com/Ahmed-Elsheshtawy/qu-educational-content)
+## Running it locally
 
-## License
+```bash
+./run-local.sh        # needs Node 24+ and Docker
+```
 
-This project is licensed under the ISC License.
+The first run creates a PostgreSQL container, `source/.env` (it prints the moderator password), local folders,
+and sample courses and files. It then serves http://localhost:3000, with the console at `/admin`.
 
-## Contributing
+Tests: `cd source && npm test`. The database tests also run when `TEST_DATABASE_URL` points at a separate test
+database; see [`docs/lld/09-operations.md`](docs/lld/09-operations.md).
 
-I welcome contributions from anyone who wants to improve this platform! Whether you're a student at QU or just someone who wants to help, here's how you can contribute:
+## Deploying
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/YourFeature`)
-3. Commit your changes (`git commit -m 'Add your feature'`)
-4. Push to the branch (`git push origin feature/YourFeature`)
-5. Open a Pull Request
-
-I'll review your contribution and work with you to get it merged.
-
-## Acknowledgments
-
-I want to thank my fellow Qatar University students for inspiring this project and providing valuable feedback. I also want to acknowledge the open-source community for creating the incredible tools and libraries that made this platform possible.
-
----
-
-<p align="center">Built with dedication
-
-<p align="center">Made with ❤️ for Qatar University Students</p>
+`source/deploy/deploy.sh` uploads a release to the cPanel account and applies `scripts/schema.sql` *before*
+restarting the API. It then publishes the frontend, rebuilds the catalogue and runs a smoke test. Releases are
+kept in `~/apps/masdar/releases/` with `current` pointing at the live one, so rolling back means pointing it at
+the previous release. See [`docs/lld/09-operations.md`](docs/lld/09-operations.md).

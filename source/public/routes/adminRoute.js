@@ -3,24 +3,17 @@ import {
   addCourse,
   updateCourse,
   deleteCourse,
-  fetchPendingCourses,
-  approveCourse,
-  rejectCourse
+  approveCourse
 } from '../services/coursesDbService.js';
 import {
-  addResource,
   updateResource,
   deleteResource,
-  fetchResourceById,
-  addTagToResource,
-  removeTagFromResource,
-  fetchPendingResources,
-  approveResource,
-  rejectResource
+  fetchResourceById
 } from '../services/resourcesDbService.js';
 import authenticateJWT from '../middleware/jwtMiddleware.js';
 import { scheduleRebuild } from '../services/buildStaticData.js';
-import { deleteFile } from '../services/localFileService.js';
+import { deleteFile, localPath } from '../services/localFileService.js';
+import * as admin from '../services/adminService.js';
 
 const adminRouter = express.Router();
 
@@ -74,6 +67,8 @@ adminRouter.put('/courses/:id', async (req, res) => {
 // DELETE /api/admin/courses/:id - Delete a course
 adminRouter.delete('/courses/:id', async (req, res) => {
   try {
+    const n = await admin.courseFileCount(req.params.id);
+    if (n) return res.status(409).json({ error: `This course still has ${n} file${n === 1 ? '' : 's'}. Move or delete them first.` });
     const success = await deleteCourse(req.params.id);
     if (!success) {
       return res.status(404).json({ error: 'Course not found' });
@@ -86,27 +81,17 @@ adminRouter.delete('/courses/:id', async (req, res) => {
 
 // ==================== RESOURCE ROUTES ====================
 
-// POST /api/admin/resources - Add a new resource
-adminRouter.post('/resources', async (req, res) => {
-  try {
-    const { courseCode, title, type, fileUrl, fileName, fileSize, semester } = req.body;
-
-    if (!courseCode || !title || !type || !fileUrl || !fileName || !fileSize || !semester) {
-      return res.status(400).json({ 
-        error: 'Missing required fields: courseCode, title, type, fileUrl, fileName, fileSize, semester' 
-      });
-    }
-
-    const resource = await addResource(req.body);
-    res.status(201).json({ message: 'Resource created successfully', resource });
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to create resource', message: error.message });
-  }
-});
-
 // PUT /api/admin/resources/:id - Update a resource
 adminRouter.put('/resources/:id', async (req, res) => {
   try {
+    // Going live needs a live course, or the file would be "approved" yet hidden from the site.
+    if (req.body?.status === 'approved') {
+      const current = await fetchResourceById(req.params.id);
+      const code = req.body.courseCode || current?.courseCode;
+      if (current && !(await admin.courseIsLive(code))) {
+        return res.status(409).json({ error: `${code} isn't a live course, so the file can't go live yet.` });
+      }
+    }
     const success = await updateResource(req.params.id, req.body);
     if (!success) {
       return res.status(404).json({ error: 'Resource not found or not modified' });
@@ -133,55 +118,6 @@ adminRouter.delete('/resources/:id', async (req, res) => {
   }
 });
 
-// POST /api/admin/resources/:id/tags - Add tag to resource
-adminRouter.post('/resources/:id/tags', async (req, res) => {
-  try {
-    const { tag } = req.body;
-    if (!tag) {
-      return res.status(400).json({ error: 'Tag is required' });
-    }
-
-    const success = await addTagToResource(req.params.id, tag);
-    if (!success) {
-      return res.status(404).json({ error: 'Resource not found' });
-    }
-    res.json({ message: 'Tag added successfully' });
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to add tag', message: error.message });
-  }
-});
-
-// DELETE /api/admin/resources/:id/tags - Remove tag from resource
-adminRouter.delete('/resources/:id/tags', async (req, res) => {
-  try {
-    const { tag } = req.body;
-    if (!tag) {
-      return res.status(400).json({ error: 'Tag is required' });
-    }
-
-    const success = await removeTagFromResource(req.params.id, tag);
-    if (!success) {
-      return res.status(404).json({ error: 'Resource not found' });
-    }
-    res.json({ message: 'Tag removed successfully' });
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to remove tag', message: error.message });
-  }
-});
-
-// ==================== PENDING SUBMISSIONS ROUTES ====================
-
-// GET /api/admin/courses/pending - Get all pending course requests
-adminRouter.get('/courses/pending', async (req, res) => {
-  try {
-    const pendingCourses = await fetchPendingCourses();
-    res.json(pendingCourses);
-  } catch (error) {
-    console.error('❌ Error fetching pending courses:', error);
-    res.status(500).json({ error: 'Failed to fetch pending courses', message: error.message });
-  }
-});
-
 // PUT /api/admin/courses/:id/approve - Approve a pending course
 adminRouter.put('/courses/:id/approve', async (req, res) => {
   try {
@@ -196,58 +132,80 @@ adminRouter.put('/courses/:id/approve', async (req, res) => {
   }
 });
 
-// DELETE /api/admin/courses/:id/reject - Reject a pending course
-adminRouter.delete('/courses/:id/reject', async (req, res) => {
-  try {
-    const success = await rejectCourse(req.params.id);
-    if (!success) {
-      return res.status(404).json({ error: 'Course not found' });
-    }
-    
-    res.json({ message: 'Course rejected successfully' });
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to reject course', message: error.message });
-  }
-});
+// ==================== MODERATOR CONSOLE ====================
+// The /admin app (public/frontend/admin.html) reads and acts through these.
 
-// GET /api/admin/resources/pending - Get all pending submissions
-adminRouter.get('/resources/pending', async (req, res) => {
-  try {
-    const pendingResources = await fetchPendingResources();
-    res.json(pendingResources);
-  } catch (error) {
-    console.error('❌ Error fetching pending resources:', error);
-    res.status(500).json({ error: 'Failed to fetch pending resources', message: error.message });
+const wrap = (fn) => async (req, res) => {
+  try { await fn(req, res); } catch (error) {
+    console.error('Admin error:', error);
+    res.status(500).json({ error: 'Something went wrong', message: error.message });
   }
-});
+};
+const declineInput = (req, res) => {
+  const reason = req.body?.reason;
+  const note = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, 500) : '';
+  if (!admin.REASONS.includes(reason)) { res.status(400).json({ error: 'Choose why it is declined' }); return null; }
+  return { reason, note };
+};
 
-// POST /api/admin/resources/:id/approve - Approve a pending submission
-adminRouter.post('/resources/:id/approve', async (req, res) => {
-  try {
-    const resource = await approveResource(req.params.id);
-    if (!resource) {
-      return res.status(404).json({ error: 'Resource not found' });
-    }
+// GET /api/admin/me: 200 when signed in (the app uses it to decide between sign-in and console)
+adminRouter.get('/me', (req, res) => res.json({ ok: true }));
 
-    res.json({ message: 'Resource approved successfully', resource });
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to approve resource', message: error.message });
-  }
-});
+adminRouter.get('/stats', wrap(async (req, res) => {
+  const [stats, q, declines] = await Promise.all([admin.stats(), admin.queue(), admin.recentDeclines(5)]);
+  res.json({ ...stats, oldest: q.files.slice(0, 3), declines });
+}));
 
-// POST /api/admin/resources/:id/reject - Reject a pending submission
-adminRouter.post('/resources/:id/reject', async (req, res) => {
-  try {
-    const rejected = await rejectResource(req.params.id);
-    if (!rejected) {
-      return res.status(404).json({ error: 'Resource not found' });
-    }
-    await deleteFile(rejected.fileUrl);
-    
-    res.json({ message: 'Resource rejected successfully' });
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to reject resource', message: error.message });
-  }
-});
+adminRouter.get('/queue', wrap(async (req, res) => res.json(await admin.queue())));
+
+adminRouter.get('/files', wrap(async (req, res) => {
+  const { q, status, type } = req.query;
+  res.json(await admin.listFiles({ q: q || '', status: status || '', type: type || '' }));
+}));
+
+adminRouter.get('/files/:id', wrap(async (req, res) => {
+  const f = await admin.getFile(req.params.id);
+  return f ? res.json(f) : res.status(404).json({ error: 'File not found' });
+}));
+
+// GET /api/admin/files/:id/raw: the uploaded file itself, also while it is still private.
+adminRouter.get('/files/:id/raw', wrap(async (req, res) => {
+  const f = await admin.getFile(req.params.id);
+  const file = f && (await localPath(f.fileUrl));
+  if (!file) return res.status(404).json({ error: 'File not found' });
+  res.set({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
+  res.sendFile(file, { headers: { 'Content-Disposition': `inline; filename="${encodeURIComponent(f.fileName || 'file')}"` } });
+}));
+
+// { withCourse: true } also approves the file's course when it is still waiting for review.
+adminRouter.post('/files/:id/approve', wrap(async (req, res) => {
+  const f = await admin.approveFile(req.params.id, { withCourse: req.body?.withCourse === true });
+  if (!f) return res.status(404).json({ error: 'File not found' });
+  return f.error ? res.status(409).json({ error: f.error }) : res.json(f);
+}));
+
+adminRouter.post('/files/:id/decline', wrap(async (req, res) => {
+  const input = declineInput(req, res);
+  if (!input) return;
+  return (await admin.declineFile(req.params.id, input.reason, input.note))
+    ? res.json({ ok: true }) : res.status(404).json({ error: 'File not found' });
+}));
+
+adminRouter.get('/course-list', wrap(async (req, res) => {
+  res.json(await admin.listCourses({ q: req.query.q || '', status: req.query.status || '' }));
+}));
+
+adminRouter.post('/courses/:id/decline', wrap(async (req, res) => {
+  const input = declineInput(req, res);
+  if (!input) return;
+  const done = await admin.declineCourse(req.params.id, input.reason, input.note);
+  return done ? res.json({ ok: true, ...done }) : res.status(404).json({ error: 'No pending course with this id' });
+}));
+
+adminRouter.get('/reports', wrap(async (req, res) => res.json(await admin.listReports(req.query.status || 'open'))));
+
+adminRouter.post('/reports/:id/dismiss', wrap(async (req, res) => (
+  (await admin.closeReport(req.params.id)) ? res.json({ ok: true }) : res.status(404).json({ error: 'No open report with this id' })
+)));
 
 export default adminRouter;

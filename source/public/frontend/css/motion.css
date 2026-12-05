@@ -1,0 +1,67 @@
+/* Motion: light and quick. Everything is visible at rest; animations only use opacity and
+   transform, run 120/200/320 ms on the handoff curve, and stagger at most 8 items (40 ms
+   apart). Under prefers-reduced-motion everything becomes a plain fade. Horizontal moves use
+   --dir so they mirror in Arabic. */
+
+:root { --dir: 1; --stagger-step: 40ms; }
+[dir="rtl"] { --dir: -1; }
+
+@keyframes m-fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes m-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes m-wipe-y {
+  from { transform: scaleY(0); }
+  to   { transform: scaleY(1); }
+}
+@keyframes m-wipe-x {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+@keyframes m-slide-up {
+  from { transform: translateY(100%); }
+  to   { transform: none; }
+}
+@keyframes m-slide-in {
+  from { opacity: 0; transform: translateX(calc(16px * var(--dir))); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes m-pop {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+/* A page arriving after navigation. */
+.m-page { animation: m-fade-up var(--t-slow) var(--ease) both; }
+.m-page-out { opacity: 0; transition: opacity var(--t-fast) var(--ease); }
+
+/* Children of [data-stagger] arrive one after another; JS sets --i (0–7). */
+[data-stagger] > * {
+  animation: m-fade-up var(--t-slow) var(--ease) both;
+  animation-delay: calc(var(--i, 0) * var(--stagger-step));
+}
+
+/* The burgundy margin stroke in the wordmark draws itself in. */
+.m-wipe-y { transform-origin: top; animation: m-wipe-y var(--t-slow) var(--ease) var(--t-fast) both; }
+.m-wipe-x { transform-origin: left; animation: m-wipe-x var(--t-slow) var(--ease) var(--t-fast) both; }
+[dir="rtl"] .m-wipe-x { transform-origin: right; }
+
+/* Scroll reveal: JS adds .m-pending only to elements below the fold, then .m-in. */
+.m-pending { opacity: 0; transform: translateY(12px); }
+.m-in { opacity: 1; transform: none; transition: opacity var(--t-slow) var(--ease), transform var(--t-slow) var(--ease); }
+
+.m-pop { animation: m-pop var(--t-mid) var(--ease); }
+.m-slide-in { animation: m-slide-in var(--t-mid) var(--ease) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .m-page, [data-stagger] > *, .m-slide-in { animation-name: m-fade; animation-delay: 0ms; }
+  .m-wipe-y, .m-wipe-x, .m-pop { animation: none; }
+  .m-pending { transform: none; }
+  .m-in { transition: opacity var(--t-mid) linear; }
+  * { scroll-behavior: auto !important; }
+}

@@ -7,9 +7,14 @@ RewriteEngine On
 RewriteCond %{HTTPS} !=on
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 
-# Page routes that used to be served by Express
-RewriteRule ^login/?$ views/login.html [L]
-RewriteRule ^admin/?$ views/admin.html [L]
+# Old course links shared in WhatsApp groups: /views/courseDetail.html?code=CMPS%20251 → /c/CMPS%20251
+RewriteCond %{QUERY_STRING} (?:^|&)code=([^&]+)
+RewriteRule ^views/courseDetail\.html$ /c/%1? [R=301,L,NE]
+
+# Moderator console (its own small app; the API behind it checks the session)
+RewriteRule ^views/(admin|login)\.html$ /admin [R=301,L]
+RewriteRule ^login/?$ admin.html [L]
+RewriteRule ^admin(/.*)?$ admin.html [L]
 
 # SPA fallback: unknown paths (no file, no dir) outside api/data/files load the app shell
 RewriteCond %{REQUEST_URI} !^/(api|data|files)/
