@@ -84,7 +84,7 @@ I designed Masdar to be a comprehensive solution where:
 ## 🚀 Getting Started
 
 ### Prerequisites
-- Node.js 22 or newer
+- Node.js 24 or newer
 - PostgreSQL 9.6 or newer (locally: `docker run -d -p 5432:5432 -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=masdar postgres:9.6`)
 
 ### Installation
@@ -115,7 +115,7 @@ I designed Masdar to be a comprehensive solution where:
 
 4. **Run it and test it**
    ```bash
-   node --env-file=.env server.js    # http://localhost:3000, console at /admin
+   npm run dev    # http://localhost:3000 (restarts on changes), console at /admin
    npm test
    ```
 
