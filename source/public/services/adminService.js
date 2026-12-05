@@ -78,10 +78,14 @@ export async function closeReport(id) {
 }
 
 // Approve a file; with withCourse, its course (if still pending) goes live with it.
+// A file only goes live with a live course: anything else would be "approved" yet hidden from
+// the public data. Returns { error } when that isn't possible.
 export async function approveFile(id, { withCourse = false } = {}) {
   const f = await getFile(id);
   if (!f) return null;
-  if (withCourse && f.courseId && f.courseStatus === 'pending') {
+  if (!f.courseId) return { error: `${f.courseCode} is not on Masdar. Fix the course code or decline the file.` };
+  if (f.courseStatus !== 'approved' && !withCourse) return { error: `${f.courseCode} is still in review. Approve it with the file ("Approve both").` };
+  if (withCourse && f.courseStatus === 'pending') {
     await run(`UPDATE courses SET status = 'approved' WHERE id = $1`, [f.courseId]);
   }
   await run(`UPDATE resources SET status = 'approved' WHERE id = $1`, [id]);
@@ -120,6 +124,17 @@ export async function declineCourse(id, reason, note) {
 export function recentDeclines(limit = 10) {
   return query(`SELECT kind, course_code AS "courseCode", title, reason, note, created_at AS "createdAt"
     FROM declines ORDER BY created_at DESC LIMIT $1`, [limit]);
+}
+
+// Whether a file may be marked approved by an edit (its course must be live).
+export async function courseIsLive(courseCode) {
+  return (await run(`SELECT 1 FROM courses WHERE ${normCode('course_code')} = $1 AND status = 'approved'`,
+    [normalize(courseCode)])) > 0;
+}
+
+export async function courseFileCount(courseId) {
+  return (await query(`SELECT count(*)::int AS n FROM resources r JOIN courses c ON c.id = $1
+    AND ${normCode('r.course_code')} = ${normCode('c.course_code')}`, [courseId]))[0].n;
 }
 
 export async function stats() {

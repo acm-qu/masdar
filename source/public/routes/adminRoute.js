@@ -75,6 +75,8 @@ adminRouter.put('/courses/:id', async (req, res) => {
 // DELETE /api/admin/courses/:id - Delete a course
 adminRouter.delete('/courses/:id', async (req, res) => {
   try {
+    const n = await admin.courseFileCount(req.params.id);
+    if (n) return res.status(409).json({ error: `This course still has ${n} file${n === 1 ? '' : 's'}. Move or delete them first.` });
     const success = await deleteCourse(req.params.id);
     if (!success) {
       return res.status(404).json({ error: 'Course not found' });
@@ -108,6 +110,14 @@ adminRouter.post('/resources', async (req, res) => {
 // PUT /api/admin/resources/:id - Update a resource
 adminRouter.put('/resources/:id', async (req, res) => {
   try {
+    // Going live needs a live course, or the file would be "approved" yet hidden from the site.
+    if (req.body?.status === 'approved') {
+      const current = await fetchResourceById(req.params.id);
+      const code = req.body.courseCode || current?.courseCode;
+      if (current && !(await admin.courseIsLive(code))) {
+        return res.status(409).json({ error: `${code} isn't a live course, so the file can't go live yet.` });
+      }
+    }
     const success = await updateResource(req.params.id, req.body);
     if (!success) {
       return res.status(404).json({ error: 'Resource not found or not modified' });
@@ -290,7 +300,8 @@ adminRouter.get('/files/:id', wrap(async (req, res) => {
 // { withCourse: true } also approves the file's course when it is still waiting for review.
 adminRouter.post('/files/:id/approve', wrap(async (req, res) => {
   const f = await admin.approveFile(req.params.id, { withCourse: req.body?.withCourse === true });
-  return f ? res.json(f) : res.status(404).json({ error: 'File not found' });
+  if (!f) return res.status(404).json({ error: 'File not found' });
+  return f.error ? res.status(409).json({ error: f.error }) : res.json(f);
 }));
 
 adminRouter.post('/files/:id/decline', wrap(async (req, res) => {

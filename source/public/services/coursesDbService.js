@@ -52,7 +52,15 @@ export async function addCourse(courseData) {
 export async function updateCourse(courseId, updateData) {
   const { sql, values } = buildSet(updateData, EDITABLE);
   if (!sql) return (await run('SELECT 1 FROM courses WHERE id = $1', [courseId])) > 0;
-  return (await run(`UPDATE courses SET ${sql} WHERE id = $1`, [courseId, ...values])) > 0;
+  const before = one(await query('SELECT course_code FROM courses WHERE id = $1', [courseId]));
+  if (!before) return false;
+  const ok = (await run(`UPDATE courses SET ${sql} WHERE id = $1`, [courseId, ...values])) > 0;
+  // Files point at their course by code: a new code takes the course's files with it.
+  if (ok && updateData.courseCode && normalize(updateData.courseCode) !== normalize(before.course_code)) {
+    await run(`UPDATE resources SET course_code = $1 WHERE ${normCode('course_code')} = $2`,
+      [updateData.courseCode, normalize(before.course_code)]);
+  }
+  return ok;
 }
 
 export async function deleteCourse(courseId) {
