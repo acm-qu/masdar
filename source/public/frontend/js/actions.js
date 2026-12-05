@@ -75,7 +75,7 @@ export function shareSheet(course, file = null) {
   openSheet({
     label: t('share.title'),
     body: html`
-      <div class="sheet-head"><h2>${t('share.title')}</h2><p class="sub">${file ? file.title : course.courseName} · ${code(c)}</p></div>
+      <div class="sheet-head"><h2>${t('share.title')}</h2><p class="sub">${file ? html`${file.title} · ` : course.courseName ? html`${course.courseName} · ` : ''}${code(c)}</p></div>
       <div class="share-preview">
         <p lang="en" dir="ltr">${en}</p>
         <p lang="ar" dir="rtl">${ar}</p>

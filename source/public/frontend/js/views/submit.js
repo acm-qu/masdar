@@ -118,7 +118,7 @@ export async function render({ query }) {
       const c = matchCourse();
       const v = courseIn.value.trim();
       if (c) {
-        hint.innerHTML = String(html`${icon('check', 16)} <span>${c.name}${c.pending ? html` · ${t('submit.inReview')}` : c.dept ? html` · ${departmentName(c.dept, c.college)}` : ''}</span>`);
+        hint.innerHTML = String(html`${icon('check', 16)} <span>${[c.name, c.pending ? t('submit.inReview') : departmentName(c.dept, c.college)].filter(Boolean).join(' · ')}</span>`);
         hint.dataset.tone = 'ok';
       } else if (/^[a-z]{2,5}\s*\d{3}[a-z]?$/i.test(v)) {
         hint.innerHTML = String(html`${t('submit.courseMissing')} <a href="${href(`/contribute/course?code=${encodeURIComponent(normCode(v))}`)}">${t('submit.requestFirst')}</a>`);

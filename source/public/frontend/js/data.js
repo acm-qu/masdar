@@ -20,9 +20,13 @@ export const normCode = (code) => String(code || '').replace(/\s+/g, '').toUpper
 // "CMPS251" → "CMPS 251" for display.
 export const prettyCode = (code) => String(code || '').toUpperCase().replace(/^([A-Z]+)\s*(\d)/, '$1 $2');
 
-export const loadCourses = () => getJson('/data/courses.json');
+// Courses imported without a real name carry their code as the name ("CMPS360"); showing it
+// would repeat the code, so such a name counts as no name.
+const named = (c) => (normCode(c.courseName) === normCode(c.courseCode) ? { ...c, courseName: '' } : c);
+export const loadCourses = () => getJson('/data/courses.json').then((list) => list.map(named));
 export const loadFiles = () => getJson('/data/files.json');
-export const loadCourse = (code) => getJson(`/data/course/${encodeURIComponent(normCode(code))}.json`);
+export const loadCourse = (code) => getJson(`/data/course/${encodeURIComponent(normCode(code))}.json`)
+  .then((d) => ({ ...d, course: named(d.course) }));
 
 export async function courseIndex() {
   const courses = await loadCourses();

@@ -76,8 +76,8 @@ export async function render({ params, query }) {
 
         <header class="course-head">
           <div class="course-title">
-            ${code(c)}
-            <h1>${course.courseName}</h1>
+            ${course.courseName ? code(c) : ''}
+            <h1>${course.courseName || prettyCode(c)}</h1>
             <p class="meta"><span class="place">${placeBits} · </span>${metaBits}</p>
           </div>
           <div class="course-actions">
@@ -155,7 +155,7 @@ export async function render({ params, query }) {
     });
   }
 
-  return { title: `${prettyCode(c)} · ${course.courseName}`, section: 'archive', dock: true, back: deptHref, content, mount };
+  return { title: [prettyCode(c), course.courseName].filter(Boolean).join(' · '), section: 'archive', dock: true, back: deptHref, content, mount };
 }
 
 // Files from course JSON use API field names; actions work on the compact shape.
