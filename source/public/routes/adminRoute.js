@@ -21,6 +21,7 @@ import {
 import authenticateJWT from '../middleware/jwtMiddleware.js';
 import { scheduleRebuild } from '../services/buildStaticData.js';
 import { deleteFile } from '../services/localFileService.js';
+import * as admin from '../services/adminService.js';
 
 const adminRouter = express.Router();
 
@@ -249,5 +250,71 @@ adminRouter.post('/resources/:id/reject', async (req, res) => {
     res.status(500).json({ error: 'Failed to reject resource', message: error.message });
   }
 });
+
+// ==================== MODERATOR CONSOLE ====================
+// The /admin app (public/frontend/admin.html) reads and acts through these.
+
+const wrap = (fn) => async (req, res) => {
+  try { await fn(req, res); } catch (error) {
+    console.error('Admin error:', error);
+    res.status(500).json({ error: 'Something went wrong', message: error.message });
+  }
+};
+const declineInput = (req, res) => {
+  const reason = req.body?.reason;
+  const note = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, 500) : '';
+  if (!admin.REASONS.includes(reason)) { res.status(400).json({ error: 'Choose why it is declined' }); return null; }
+  return { reason, note };
+};
+
+// GET /api/admin/me: 200 when signed in (the app uses it to decide between sign-in and console)
+adminRouter.get('/me', (req, res) => res.json({ ok: true }));
+
+adminRouter.get('/stats', wrap(async (req, res) => {
+  const [stats, q, declines] = await Promise.all([admin.stats(), admin.queue(), admin.recentDeclines(5)]);
+  res.json({ ...stats, oldest: q.files.slice(0, 3), declines });
+}));
+
+adminRouter.get('/queue', wrap(async (req, res) => res.json(await admin.queue())));
+
+adminRouter.get('/files', wrap(async (req, res) => {
+  const { q, status, type } = req.query;
+  res.json(await admin.listFiles({ q: q || '', status: status || '', type: type || '' }));
+}));
+
+adminRouter.get('/files/:id', wrap(async (req, res) => {
+  const f = await admin.getFile(req.params.id);
+  return f ? res.json(f) : res.status(404).json({ error: 'File not found' });
+}));
+
+// { withCourse: true } also approves the file's course when it is still waiting for review.
+adminRouter.post('/files/:id/approve', wrap(async (req, res) => {
+  const f = await admin.approveFile(req.params.id, { withCourse: req.body?.withCourse === true });
+  return f ? res.json(f) : res.status(404).json({ error: 'File not found' });
+}));
+
+adminRouter.post('/files/:id/decline', wrap(async (req, res) => {
+  const input = declineInput(req, res);
+  if (!input) return;
+  return (await admin.declineFile(req.params.id, input.reason, input.note))
+    ? res.json({ ok: true }) : res.status(404).json({ error: 'File not found' });
+}));
+
+adminRouter.get('/course-list', wrap(async (req, res) => {
+  res.json(await admin.listCourses({ q: req.query.q || '', status: req.query.status || '' }));
+}));
+
+adminRouter.post('/courses/:id/decline', wrap(async (req, res) => {
+  const input = declineInput(req, res);
+  if (!input) return;
+  const done = await admin.declineCourse(req.params.id, input.reason, input.note);
+  return done ? res.json({ ok: true, ...done }) : res.status(404).json({ error: 'No pending course with this id' });
+}));
+
+adminRouter.get('/reports', wrap(async (req, res) => res.json(await admin.listReports(req.query.status || 'open'))));
+
+adminRouter.post('/reports/:id/dismiss', wrap(async (req, res) => (
+  (await admin.closeReport(req.params.id)) ? res.json({ ok: true }) : res.status(404).json({ error: 'No open report with this id' })
+)));
 
 export default adminRouter;

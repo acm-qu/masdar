@@ -49,3 +49,19 @@ CREATE TABLE IF NOT EXISTS reports (
   created_at  timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS reports_status ON reports (status, created_at);
+
+-- When a course was requested, so the review queue can show the oldest first.
+ALTER TABLE courses ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now();
+
+-- Why moderators declined something. The item itself is deleted; this keeps the reason for other
+-- moderators (and, later, for the contributor's email answer).
+CREATE TABLE IF NOT EXISTS declines (
+  id          text PRIMARY KEY DEFAULT substr(md5(random()::text || clock_timestamp()::text), 1, 24),
+  kind        text NOT NULL,            -- 'file' | 'course'
+  course_code text,
+  title       text,
+  reason      text NOT NULL,
+  note        text,
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS declines_created ON declines (created_at);
