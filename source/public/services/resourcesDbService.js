@@ -1,215 +1,136 @@
-import { getResourcesCollection } from './mongoService.js';
-import { ObjectId } from 'mongodb';
+import { query, run, normCode, normalize, likeTerm, buildSet } from './pgService.js';
 
-// Fetch all resources (only approved for public)
-export async function fetchAllResources() {
-  const resourcesCollection = await getResourcesCollection();
-  return await resourcesCollection.find({ 
-    $or: [{ status: 'approved' }, { status: { $exists: false } }]
-  }).toArray();
+// Column aliases keep the JSON shape the frontend already reads (_id, camelCase).
+const COLS = `id AS "_id", course_code AS "courseCode", title, type, description, year, semester,
+  file_url AS "fileUrl", file_name AS "fileName", file_size AS "fileSize", upload_date AS "uploadDate",
+  downloads, tags, status`;
+
+const APPROVED = `status = 'approved'`;
+
+const EDITABLE = {
+  courseCode: 'course_code', title: 'title', type: 'type', description: 'description', year: 'year',
+  semester: 'semester', fileUrl: 'file_url', fileName: 'file_name', fileSize: 'file_size', tags: 'tags', status: 'status',
+};
+
+const one = (rows) => rows[0] || null;
+const toInt = (v) => (v === undefined || v === null || v === '' || isNaN(parseInt(v)) ? null : parseInt(v));
+export const capLimit = (v, def = 10) => Math.min(Math.max(parseInt(v) || def, 1), 50);
+
+export function fetchAllResources() {
+  return query(`SELECT ${COLS} FROM resources WHERE ${APPROVED} ORDER BY upload_date DESC`);
 }
 
-// Fetch a single resource by ID
 export async function fetchResourceById(resourceId) {
-  const resourcesCollection = await getResourcesCollection();
-  return await resourcesCollection.findOne({ _id: new ObjectId(resourceId) });
+  return one(await query(`SELECT ${COLS} FROM resources WHERE id = $1`, [resourceId]));
 }
 
-// Fetch resources by course code (only approved for public)
-export async function fetchResourcesByCourseCode(courseCode) {
-  const resourcesCollection = await getResourcesCollection();
-  
-  // Normalize course code by removing spaces for comparison
-  const normalizedCode = courseCode.replace(/\s+/g, '');
-  
-  // Find resources matching either format (with or without spaces)
-  const resources = await resourcesCollection.find({ 
-    $or: [
-      { courseCode: courseCode }, // Exact match
-      { courseCode: normalizedCode }, // Without spaces
-      { courseCode: { $regex: `^${normalizedCode.substring(0, 4)}\\s*${normalizedCode.substring(4)}$`, $options: 'i' } } // With optional space
-    ],
-    $and: [
-      { $or: [{ status: 'approved' }, { status: { $exists: false } }] }
-    ]
-  }).toArray();
-  
-  return resources;
+// "CMPS 151" and "CMPS151" match the same course
+export function fetchResourcesByCourseCode(courseCode) {
+  return query(
+    `SELECT ${COLS} FROM resources WHERE ${normCode('course_code')} = $1 AND ${APPROVED} ORDER BY upload_date DESC`,
+    [normalize(courseCode)]
+  );
 }
 
-// Fetch resources by course code and type
-export async function fetchResourcesByCourseAndType(courseCode, type) {
-  const resourcesCollection = await getResourcesCollection();
-  return await resourcesCollection.find({ 
-    courseCode: courseCode,
-    type: type 
-  }).toArray();
+export function fetchResourcesByCourseAndType(courseCode, type) {
+  return query(
+    `SELECT ${COLS} FROM resources WHERE ${normCode('course_code')} = $1 AND type = $2 AND ${APPROVED} ORDER BY upload_date DESC`,
+    [normalize(courseCode), type]
+  );
 }
 
-// Fetch resources by type (exam, lecture-notes, exercises, slides, etc.)
-export async function fetchResourcesByType(type) {
-  const resourcesCollection = await getResourcesCollection();
-  return await resourcesCollection.find({ type: type }).toArray();
+export function fetchResourcesByType(type) {
+  return query(`SELECT ${COLS} FROM resources WHERE type = $1 AND ${APPROVED} ORDER BY upload_date DESC`, [type]);
 }
 
-// Fetch resources by semester
-export async function fetchResourcesBySemester(semester) {
-  const resourcesCollection = await getResourcesCollection();
-  return await resourcesCollection.find({ semester: semester }).toArray();
+export function fetchResourcesBySemester(semester) {
+  return query(`SELECT ${COLS} FROM resources WHERE semester = $1 AND ${APPROVED} ORDER BY upload_date DESC`, [semester]);
 }
 
-// Fetch resources by tags
-export async function fetchResourcesByTag(tag) {
-  const resourcesCollection = await getResourcesCollection();
-  return await resourcesCollection.find({ tags: tag }).toArray();
+export function fetchResourcesByTag(tag) {
+  return query(`SELECT ${COLS} FROM resources WHERE $1 = ANY(tags) AND ${APPROVED} ORDER BY upload_date DESC`, [tag]);
 }
 
-// Add a new resource
 export async function addResource(resourceData) {
-  const resourcesCollection = await getResourcesCollection();
-  const resource = {
-    courseCode: resourceData.courseCode,
-    title: resourceData.title,
-    type: resourceData.type,
-    description: resourceData.description || null,
-    year: resourceData.year,
-    fileUrl: resourceData.fileUrl,
-    fileName: resourceData.fileName,
-    fileSize: resourceData.fileSize,
-    uploadDate: new Date(),
-    semester: resourceData.semester,
-    downloads: 0,
-    tags: resourceData.tags || [],
-    status: resourceData.status || 'pending'
-  };
-  const result = await resourcesCollection.insertOne(resource);
-  return { ...resource, _id: result.insertedId };
+  return one(await query(
+    `INSERT INTO resources (course_code, title, type, description, year, semester, file_url, file_name, file_size, tags, status)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING ${COLS}`,
+    [resourceData.courseCode, resourceData.title, resourceData.type, resourceData.description || null,
+      toInt(resourceData.year), resourceData.semester || null, resourceData.fileUrl, resourceData.fileName || null,
+      toInt(resourceData.fileSize), resourceData.tags || [], resourceData.status || 'pending']
+  ));
 }
 
-// Update a resource
+// Only whitelisted fields can be changed; returns true if the resource exists.
 export async function updateResource(resourceId, updateData) {
-  const resourcesCollection = await getResourcesCollection();
-  
-  // First check if resource exists
-  const exists = await resourcesCollection.findOne({ _id: new ObjectId(resourceId) });
-  if (!exists) {
-    return false;
-  }
-  
-  // Update the resource
-  const result = await resourcesCollection.updateOne(
-    { _id: new ObjectId(resourceId) },
-    { $set: updateData }
-  );
-  
-  // Return true if resource exists (even if no fields changed)
-  return true;
+  const data = { ...updateData };
+  if (data.year !== undefined) data.year = toInt(data.year);
+  if (data.fileSize !== undefined) data.fileSize = toInt(data.fileSize);
+  const { sql, values } = buildSet(data, EDITABLE);
+  if (!sql) return (await run('SELECT 1 FROM resources WHERE id = $1', [resourceId])) > 0;
+  return (await run(`UPDATE resources SET ${sql} WHERE id = $1`, [resourceId, ...values])) > 0;
 }
 
-// Delete a resource
+// Returns the deleted row (so the caller can remove its file), or null.
 export async function deleteResource(resourceId) {
-  const resourcesCollection = await getResourcesCollection();
-  const result = await resourcesCollection.deleteOne({ _id: new ObjectId(resourceId) });
-  return result.deletedCount > 0;
+  return one(await query(`DELETE FROM resources WHERE id = $1 RETURNING ${COLS}`, [resourceId]));
 }
 
-// Increment download count
 export async function incrementDownloadCount(resourceId) {
-  const resourcesCollection = await getResourcesCollection();
-  const result = await resourcesCollection.updateOne(
-    { _id: new ObjectId(resourceId) },
-    { $inc: { downloads: 1 } }
+  return (await run(`UPDATE resources SET downloads = downloads + 1 WHERE id = $1 AND ${APPROVED}`, [resourceId])) > 0;
+}
+
+export function searchResources(searchTerm) {
+  return query(
+    `SELECT ${COLS} FROM resources WHERE ${APPROVED} AND (title ILIKE $1 OR description ILIKE $1)
+     ORDER BY upload_date DESC LIMIT 100`,
+    [likeTerm(searchTerm)]
   );
-  return result.modifiedCount > 0;
 }
 
-// Search resources by title or description
-export async function searchResources(searchTerm) {
-  const resourcesCollection = await getResourcesCollection();
-  return await resourcesCollection.find({
-    $or: [
-      { title: { $regex: searchTerm, $options: 'i' } },
-      { description: { $regex: searchTerm, $options: 'i' } }
-    ]
-  }).toArray();
+export function getMostDownloadedResources(limit = 10) {
+  return query(`SELECT ${COLS} FROM resources WHERE ${APPROVED} ORDER BY downloads DESC LIMIT $1`, [capLimit(limit)]);
 }
 
-// Get most downloaded resources
-export async function getMostDownloadedResources(limit = 10) {
-  const resourcesCollection = await getResourcesCollection();
-  return await resourcesCollection.find({})
-    .sort({ downloads: -1 })
-    .limit(limit)
-    .toArray();
+export function getRecentResources(limit = 10) {
+  return query(`SELECT ${COLS} FROM resources WHERE ${APPROVED} ORDER BY upload_date DESC LIMIT $1`, [capLimit(limit)]);
 }
 
-// Get recently uploaded resources
-export async function getRecentResources(limit = 10) {
-  const resourcesCollection = await getResourcesCollection();
-  return await resourcesCollection.find({})
-    .sort({ uploadDate: -1 })
-    .limit(limit)
-    .toArray();
-}
-
-// Get resource count by course code
 export async function getResourceCountByCourse(courseCode) {
-  const resourcesCollection = await getResourcesCollection();
-  return await resourcesCollection.countDocuments({ courseCode: courseCode });
+  return (await query(
+    `SELECT count(*)::int AS n FROM resources WHERE ${normCode('course_code')} = $1 AND ${APPROVED}`,
+    [normalize(courseCode)]
+  ))[0].n;
 }
 
-// Get unique resource types
 export async function getUniqueResourceTypes() {
-  const resourcesCollection = await getResourcesCollection();
-  return await resourcesCollection.distinct('type');
+  return (await query(`SELECT DISTINCT type FROM resources WHERE ${APPROVED} ORDER BY 1`)).map((r) => r.type);
 }
 
-// Get all tags
 export async function getAllTags() {
-  const resourcesCollection = await getResourcesCollection();
-  return await resourcesCollection.distinct('tags');
+  return (await query(`SELECT DISTINCT unnest(tags) AS tag FROM resources WHERE ${APPROVED} ORDER BY 1`)).map((r) => r.tag);
 }
 
-// Add tag to resource
 export async function addTagToResource(resourceId, tag) {
-  const resourcesCollection = await getResourcesCollection();
-  const result = await resourcesCollection.updateOne(
-    { _id: new ObjectId(resourceId) },
-    { $addToSet: { tags: tag } }
-  );
-  return result.modifiedCount > 0;
+  return (await run(
+    `UPDATE resources SET tags = CASE WHEN $2 = ANY(tags) THEN tags ELSE array_append(tags, $2) END WHERE id = $1`,
+    [resourceId, tag]
+  )) > 0;
 }
 
-// Remove tag from resource
 export async function removeTagFromResource(resourceId, tag) {
-  const resourcesCollection = await getResourcesCollection();
-  const result = await resourcesCollection.updateOne(
-    { _id: new ObjectId(resourceId) },
-    { $pull: { tags: tag } }
-  );
-  return result.modifiedCount > 0;
+  return (await run(`UPDATE resources SET tags = array_remove(tags, $2) WHERE id = $1`, [resourceId, tag])) > 0;
 }
 
-// Fetch pending resources (for admin)
-export async function fetchPendingResources() {
-  const resourcesCollection = await getResourcesCollection();
-  return await resourcesCollection.find({ status: 'pending' }).toArray();
+export function fetchPendingResources() {
+  return query(`SELECT ${COLS} FROM resources WHERE status = 'pending' ORDER BY upload_date`);
 }
 
-// Approve resource (change status to approved)
 export async function approveResource(resourceId) {
-  const resourcesCollection = await getResourcesCollection();
-  const result = await resourcesCollection.findOneAndUpdate(
-    { _id: new ObjectId(resourceId) },
-    { $set: { status: 'approved' } },
-    { returnDocument: 'after' }
-  );
-  return result.value || result;
+  return one(await query(`UPDATE resources SET status = 'approved' WHERE id = $1 RETURNING ${COLS}`, [resourceId]));
 }
 
-// Reject resource (delete it)
-export async function rejectResource(resourceId) {
-  const resourcesCollection = await getResourcesCollection();
-  const result = await resourcesCollection.deleteOne({ _id: new ObjectId(resourceId) });
-  return result.deletedCount > 0;
+// Reject = delete; returns the deleted row or null
+export function rejectResource(resourceId) {
+  return deleteResource(resourceId);
 }

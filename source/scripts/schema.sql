@@ -1,0 +1,37 @@
+-- PostgreSQL 9.6-safe schema (no identity columns, no gen_random_uuid).
+-- Ids are 24-hex strings so the API keeps the `_id` shape the frontend expects.
+
+CREATE TABLE IF NOT EXISTS courses (
+  id          text PRIMARY KEY DEFAULT substr(md5(random()::text || clock_timestamp()::text), 1, 24),
+  course_code text NOT NULL,
+  course_name text NOT NULL,
+  college     text,
+  department  text,
+  semester    text,
+  professor   text,
+  description text,
+  status      text NOT NULL DEFAULT 'pending'
+);
+
+-- "CMPS 151" and "CMPS151" are the same course.
+CREATE UNIQUE INDEX IF NOT EXISTS courses_code_norm ON courses (upper(replace(course_code, ' ', '')));
+
+CREATE TABLE IF NOT EXISTS resources (
+  id          text PRIMARY KEY DEFAULT substr(md5(random()::text || clock_timestamp()::text), 1, 24),
+  course_code text NOT NULL,
+  title       text NOT NULL,
+  type        text NOT NULL,
+  description text,
+  year        integer,
+  semester    text,
+  file_url    text NOT NULL,
+  file_name   text,
+  file_size   integer,
+  upload_date timestamptz NOT NULL DEFAULT now(),
+  downloads   integer NOT NULL DEFAULT 0,
+  tags        text[] NOT NULL DEFAULT '{}',
+  status      text NOT NULL DEFAULT 'pending'
+);
+
+CREATE INDEX IF NOT EXISTS resources_code_norm ON resources (upper(replace(course_code, ' ', '')));
+CREATE INDEX IF NOT EXISTS resources_status ON resources (status);
