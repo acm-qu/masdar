@@ -65,3 +65,7 @@ submit page.
    is safe to run twice.
 2. Deploy the code, then run `node scripts/cron.js hourly` once to rebuild the static data.
 3. Do one real upload from a phone and from a desktop browser against production before merging.
+4. Change `JWT_SECRET` on the server when deploying. Sessions are now 30 days, but sign-ins made
+   before this change carry 100-year tokens that stay valid until the secret changes.
+5. After deploy, open `/login`, sign in, and reload a deep link such as `/admin/files?q=cmps` to
+   check the LiteSpeed rewrites for the console (so far only run on the dev server).
