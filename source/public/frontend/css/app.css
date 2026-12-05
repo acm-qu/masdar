@@ -250,6 +250,7 @@ body.bars-hidden .dock { transform: translateY(calc(var(--tabbar-h) + env(safe-a
 .home-hero h1 { display: flex; font-size: 56px; line-height: 1.1; font-weight: 600; }
 .home-hero h1 .wordmark { gap: 18px; }
 .home-hero h1 .margin { height: 53px; }
+.home-intro { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .home-hero .hint { font-size: 18px; line-height: 28px; color: var(--ink-2); text-wrap: balance; }
 .home-hero .hint .code { font-size: 17px; }
 .home-hero form { width: 100%; max-width: 680px; }
@@ -278,15 +279,15 @@ body.bars-hidden .dock { transform: translateY(calc(var(--tabbar-h) + env(safe-a
   .home-foot { padding-top: 32px; border-top: 1px solid var(--rule); gap: 16px; }
   .home-foot .lattice { display: none; }
 
-  /* Phone Home, thumb first: the first screen is the wordmark and hint with the search field
-     in the lower middle, where a thumb rests. The floating dock stays hidden while that field
-     is on screen and slides in once it scrolls away (js/views/home.js toggles .dock-on). */
-  .home-hero {
-    /* One screen minus ~72 px, so the "Most downloaded" heading peeks above the tab bar. */
-    min-height: calc(100svh - 72px - var(--tabbar-h) - 72px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-    justify-content: flex-end; gap: 28px; padding: 8px 24px clamp(24px, 8svh, 80px);
+  /* Phone Home: the search field sits in the dead centre of the screen area between the top
+     bar and the tab bar. The wordmark and hint hang above it (absolutely positioned, so their
+     height never moves the field) and the lists follow right below. The floating dock stays
+     hidden while this field is on screen (js/views/home.js toggles .dock-on). */
+  .home-hero { position: relative; display: block; padding: 0 24px; }
+  .home-hero form {
+    margin-top: max(176px, calc((100svh - 72px - var(--tabbar-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 2 - 29px));
   }
-  .home-hero .home-hero-lattice { display: block; width: 100%; margin-bottom: auto; }
+  .home-intro { position: absolute; inset-inline: 24px; bottom: calc(58px + 28px); } /* field height + gap */
   .home-hero h1 { font-size: 44px; }
   .home-hero h1 .wordmark { gap: 14px; }
   .home-hero h1 .margin { height: 42px; }
@@ -302,4 +303,3 @@ body.bars-hidden .dock { transform: translateY(calc(var(--tabbar-h) + env(safe-a
   body.page-home.dock-on .dock, body.page-home.dock-on .dock-fade { opacity: 1; pointer-events: auto; transform: none; }
   body.page-home.dock-on.bars-hidden .dock { transform: translateY(calc(var(--tabbar-h) + env(safe-area-inset-bottom))); }
 }
-.home-hero-lattice { display: none; }

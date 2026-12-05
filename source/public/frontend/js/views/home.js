@@ -7,8 +7,9 @@ import { wordmark, footer } from '../shell.js';
 import { fileRow, sectionHead } from '../components.js';
 
 // Home: the search in the centre, then the most downloaded and the most recently added files.
-// On phones the search sits in the lower middle of the first screen, within thumb reach, and
-// the floating search dock only appears once that field has scrolled out of view.
+// On phones the search field sits in the dead centre of the first screen (the wordmark and hint
+// above it, the lists right below), and the floating search dock only appears once that field
+// has scrolled out of view.
 
 const LIST = 5;
 
@@ -20,8 +21,7 @@ export async function render() {
 
   const content = html`
     <section class="home-hero" aria-label="${t('search.label')}">
-      <div class="lattice home-hero-lattice" aria-hidden="true"></div>
-      <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
+      <div class="home-intro">
         <h1>${wordmark()}</h1>
         <p class="hint">${hint()}</p>
       </div>
