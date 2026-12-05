@@ -41,14 +41,14 @@ uploadsRouter.post('/', startLimiter, (req, res) => {
   // Account near a limit: ask the client to retry shortly instead of starting more work now.
   if (pressure() === 'critical') {
     res.set('Retry-After', '5');
-    return res.status(503).json({ error: 'The server is busy. Retrying shortly…' });
+    return res.status(503).json({ error: 'The server is busy. Retrying shortly…', code: 'busy' });
   }
   const { fileName, size } = req.body || {};
   if (!ALLOWED_EXTS.has(extOf(fileName))) {
-    return res.status(400).json({ error: 'Invalid file type. Only PDF, DOC, DOCX, PPT, PPTX, ZIP, RAR, PNG, and JPG files are allowed.' });
+    return res.status(400).json({ error: 'Invalid file type. Only PDF, DOC, DOCX, PPT, PPTX, ZIP, RAR, PNG, and JPG files are allowed.', code: 'bad_file_type' });
   }
   if (!(Number(size) > 0 && Number(size) <= MAX_SIZE())) {
-    return res.status(400).json({ error: `File is too large. The maximum is ${Math.round(MAX_SIZE() / 1024 / 1024)} MB.` });
+    return res.status(400).json({ error: `File is too large. The maximum is ${Math.round(MAX_SIZE() / 1024 / 1024)} MB.`, code: 'too_large' });
   }
   res.json({ id: crypto.randomBytes(12).toString('hex'), chunkSize: CHUNK_SIZE });
 });

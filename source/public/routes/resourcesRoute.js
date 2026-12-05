@@ -21,6 +21,10 @@ import {
 } from '../services/resourcesDbService.js';
 import rateLimit from '../middleware/rateLimit.js';
 import { isLocalFileUrl } from '../services/localFileService.js';
+import { fetchCourseByCourseCode } from '../services/coursesDbService.js';
+
+const RESOURCE_TYPES = ['exam', 'lecture-notes', 'assignment', 'solution', 'other'];
+const SEMESTERS = ['Fall', 'Spring', 'Summer'];
 
 const resourcesRouter = express.Router();
 
@@ -46,6 +50,7 @@ const validFileUrl = (url) => isLocalFileUrl(url) || /^https?:\/\/\S+$/i.test(St
  *   courseCode: string (required)
  *   title: string (required)
  *   type: string (required)
+ *   semester: 'Fall' | 'Spring' | 'Summer' (optional)
  *   year: number (required)
  *   fileUrl: string (required)
  *   fileName?: string
@@ -55,71 +60,44 @@ const validFileUrl = (url) => isLocalFileUrl(url) || /^https?:\/\/\S+$/i.test(St
  * }
  */
 resourcesRouter.post('/submit', submitLimiter, async (req, res) => {
+  const bad = (code, error) => res.status(400).json({ error, code });
   try {
-    const { 
-      courseCode, 
-      title, 
-      type, 
-      year, 
-      fileUrl, 
-      fileName, 
-      fileSize, 
-      description, 
-      tags
-    } = req.body;
-
-    // Validate required fields
-    if (!courseCode || !title || !type || !year || !fileUrl) {
-      return res.status(400).json({ 
-        error: 'Missing required fields. Please provide courseCode, title, type, year, and fileUrl.' 
-      });
+    const b = req.body || {};
+    const title = typeof b.title === 'string' ? b.title.trim() : '';
+    const year = Number.parseInt(b.year, 10);
+    const semester = b.semester ? String(b.semester) : null;
+    if (!b.courseCode || !title || !b.type || !b.year || !b.fileUrl) {
+      return bad('missing', 'Missing required fields. Please provide courseCode, title, type, year, and fileUrl.');
     }
-    if (!validFileUrl(fileUrl)) {
-      return res.status(400).json({ error: 'Invalid file link.' });
-    }
+    if (title.length > 200) return bad('title_too_long', 'The title can be at most 200 characters.');
+    if (!RESOURCE_TYPES.includes(b.type)) return bad('bad_type', 'Unknown file type.');
+    if (!(year >= 1977 && year <= new Date().getFullYear() + 1)) return bad('bad_year', 'Enter the year the material is from.');
+    if (semester && !SEMESTERS.includes(semester)) return bad('bad_semester', 'Unknown semester.');
+    if (!validFileUrl(b.fileUrl)) return bad('bad_link', 'Invalid file link.');
+    // The course must already be on Masdar (approved or waiting for review).
+    const course = await fetchCourseByCourseCode(b.courseCode);
+    if (!course || course.status === 'declined') return bad('unknown_course', 'This course is not on Masdar yet. Request it first.');
 
-    // Parse tags - handle both string (JSON) and array formats
-    let parsedTags = [];
-    if (tags) {
-      parsedTags = typeof tags === 'string' ? JSON.parse(tags) : tags;
-    }
-
-    // Prepare submission data with defaults
-    const submissionData = {
-      courseCode,
+    let tags = b.tags;
+    if (typeof tags === 'string') { try { tags = JSON.parse(tags); } catch { tags = []; } }
+    if (!Array.isArray(tags)) tags = [];
+    const resource = await addResource({
+      courseCode: course.courseCode,
       title,
-      type,
-      description: description || '',
-      year: parseInt(year),
-      fileUrl,
-      fileName: fileName || fileUrl.split('/').pop() || 'resource',
-      fileSize: fileSize || null,
-      tags: parsedTags,
-      downloads: 0,
-      status: 'pending', // Always reviewed by an admin; clients can't self-approve
-      uploadDate: new Date()
-    };
-
-    const resource = await addResource(submissionData);
-    
-    console.log('✅ Resource submitted with pending status:', { 
-      courseCode, 
-      title, 
-      status: submissionData.status, 
-      _id: resource._id 
+      type: b.type,
+      description: typeof b.description === 'string' ? b.description.slice(0, 2000) : '',
+      year,
+      semester,
+      fileUrl: b.fileUrl,
+      fileName: b.fileName || String(b.fileUrl).split('/').pop() || 'resource',
+      fileSize: b.fileSize || null,
+      tags: tags.filter((t) => typeof t === 'string').map((t) => t.trim().slice(0, 40)).filter(Boolean).slice(0, 10),
+      status: 'pending', // always reviewed by an admin; clients can't self-approve
     });
-
-    res.status(201).json({ 
-      message: 'Resource submitted successfully and is pending review',
-      resource 
-    });
-    
+    res.status(201).json({ message: 'Resource submitted successfully and is pending review', resource });
   } catch (error) {
     console.error('Submit error:', error);
-    res.status(500).json({ 
-      error: 'Failed to submit resource', 
-      message: error.message 
-    });
+    res.status(500).json({ error: 'Failed to submit resource', code: 'server' });
   }
 });
 
