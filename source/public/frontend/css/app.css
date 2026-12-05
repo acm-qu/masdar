@@ -258,7 +258,6 @@ body.bars-hidden .dock { transform: translateY(calc(var(--tabbar-h) + env(safe-a
   gap: 48px 64px; align-items: start; padding-top: 64px;
 }
 .home-foot { display: flex; flex-direction: column; gap: 32px; padding-top: 56px; }
-.home-phone-lattice { display: none; margin-top: 24px; }
 
 /* ---------- breakpoints ---------- */
 @media (min-width: 720px) and (max-width: 1199px) {
@@ -271,13 +270,36 @@ body.bars-hidden .dock { transform: translateY(calc(var(--tabbar-h) + env(safe-a
   body { padding-bottom: calc(var(--tabbar-h) + var(--dock-h) + 40px + env(safe-area-inset-bottom)); }
   .topbar { padding: 0 14px 0 24px; padding-top: env(safe-area-inset-top); }
   .topbar .nav, .topbar .sep, .topbar .search-mini { display: none; }
-  .page-home .topbar .brand { display: inline-flex; }
+  .page-home .topbar { justify-content: flex-end; }
   .tabbar { display: grid; }
   body.has-dock .dock, body.has-dock .dock-fade { display: block; }
   .page { padding: 0 24px 32px; }
-  .home-hero { display: none; }
-  .home-lists { padding-top: 24px; gap: 56px; }
+  .home-lists { padding-top: 40px; gap: 56px; }
   .home-foot { padding-top: 32px; border-top: 1px solid var(--rule); gap: 16px; }
   .home-foot .lattice { display: none; }
-  .home-phone-lattice { display: block; }
+
+  /* Phone Home, thumb first: the first screen is the wordmark and hint with the search field
+     in the lower middle, where a thumb rests. The floating dock stays hidden while that field
+     is on screen and slides in once it scrolls away (js/views/home.js toggles .dock-on). */
+  .home-hero {
+    /* One screen minus ~72 px, so the "Most downloaded" heading peeks above the tab bar. */
+    min-height: calc(100svh - 72px - var(--tabbar-h) - 72px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    justify-content: flex-end; gap: 28px; padding: 8px 24px clamp(24px, 8svh, 80px);
+  }
+  .home-hero .home-hero-lattice { display: block; width: 100%; margin-bottom: auto; }
+  .home-hero h1 { font-size: 44px; }
+  .home-hero h1 .wordmark { gap: 14px; }
+  .home-hero h1 .margin { height: 42px; }
+  .home-hero .hint { font-size: 16px; line-height: 24px; }
+  :root[lang="ar"] .home-hero .hint { line-height: 28px; }
+  .home-hero kbd { display: none; }
+  .home-hero .search-field.big { height: 58px; border-radius: 16px; font-size: 17px; padding: 0 16px 0 18px; }
+  .home-hero .search-field.big input { height: 50px; }
+  body.page-home .dock, body.page-home .dock-fade {
+    opacity: 0; pointer-events: none; transform: translateY(12px);
+    transition: opacity var(--t-mid) var(--ease), transform var(--t-mid) var(--ease);
+  }
+  body.page-home.dock-on .dock, body.page-home.dock-on .dock-fade { opacity: 1; pointer-events: auto; transform: none; }
+  body.page-home.dock-on.bars-hidden .dock { transform: translateY(calc(var(--tabbar-h) + env(safe-area-inset-bottom))); }
 }
+.home-hero-lattice { display: none; }

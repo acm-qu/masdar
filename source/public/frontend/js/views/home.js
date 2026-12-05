@@ -6,8 +6,9 @@ import { loadFiles } from '../data.js';
 import { wordmark, footer } from '../shell.js';
 import { fileRow, sectionHead } from '../components.js';
 
-// Home: the search in the centre (desktop and tablet; on phones it's the dock above the tabs),
-// then the most downloaded and the most recently added files.
+// Home: the search in the centre, then the most downloaded and the most recently added files.
+// On phones the search sits in the lower middle of the first screen, within thumb reach, and
+// the floating search dock only appears once that field has scrolled out of view.
 
 const LIST = 5;
 
@@ -19,6 +20,7 @@ export async function render() {
 
   const content = html`
     <section class="home-hero" aria-label="${t('search.label')}">
+      <div class="lattice home-hero-lattice" aria-hidden="true"></div>
       <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
         <h1>${wordmark()}</h1>
         <p class="hint">${hint()}</p>
@@ -32,7 +34,6 @@ export async function render() {
       </form>
     </section>
     <div class="page">
-      <div class="lattice home-phone-lattice" aria-hidden="true"></div>
       <div class="home-lists">
         <section class="section" aria-labelledby="h-top">
           ${sectionHead({ id: 'h-top', title: t('home.mostDownloaded'), sub: t('home.allTime'), more: `${href('/search')}?sort=downloads`, moreLabel: t('home.seeAllTop') })}
@@ -53,7 +54,19 @@ export async function render() {
       </div>
     </div>`;
 
-  return { title: '', section: 'home', dock: true, content };
+  return { title: '', section: 'home', dock: true, content, mount };
+}
+
+// Show the floating dock only while the hero's search field is off screen.
+let observer;
+function mount(root) {
+  observer?.disconnect();
+  const form = root.querySelector('.home-hero form');
+  if (!form || !('IntersectionObserver' in window)) return document.body.classList.add('dock-on');
+  observer = new IntersectionObserver(([entry]) => {
+    if (document.body.classList.contains('page-home')) document.body.classList.toggle('dock-on', !entry.isIntersecting);
+  });
+  observer.observe(form);
 }
 
 // "Type a QU course code, like MATH 101, to …" with the code isolated left-to-right.
