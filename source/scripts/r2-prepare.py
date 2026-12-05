@@ -70,7 +70,7 @@ PRIVACY_HOLD = {
     'GENG200_2026-05-27_02-08-31_resources.zip': 'homework submission',
 }
 # Zip entries: personal photos/screenshots are dropped; student ids and names are cut from paths.
-DROP = re.compile(r'(^|/)(WhatsApp Image[^/]*|IMG-\d{8}-WA\d+[^/]*|Screenshot[ _]\d{4}-[^/]*)$', re.I)
+DROP = re.compile(r'(^|/)(\._)?(WhatsApp Image[^/]*|IMG-\d{8}-WA\d+[^/]*|Screenshot[ _]\d{4}-[^/]*)$', re.I)  # ._ = macOS AppleDouble twin
 RENAMES = [
     (re.compile(r'[_\s-](?:[A-Za-z]{2})?(?:20\d{7}|\d{7})(?=[._\s/-]|$)'), ''),  # QU student ids
     (re.compile(r'(_GROUP\d+)(?:_[A-Z]+)+(?=[./]|$)'), r'\1'),                    # _GROUP8_NAME_NAME
