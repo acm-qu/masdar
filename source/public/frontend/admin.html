@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Admin · Masdar</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#F5EFE6">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script>
+    (function () {
+      var d = document.documentElement, theme = null;
+      try { theme = JSON.parse(localStorage.getItem('masdar:theme')); } catch (e) {}
+      if (theme !== 'paper' && theme !== 'night') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'paper';
+      d.dataset.theme = theme;
+      if (theme === 'night') document.querySelector('meta[name="theme-color"]').content = '#13100D';
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/motion.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <script type="module" src="/js/admin/app.js"></script>
+</head>
+<body class="admin">
+  <a class="skip" href="#main">Skip to content</a>
+  <header id="admin-top" class="admin-top"></header>
+  <main id="main" tabindex="-1"><div id="view"></div></main>
+  <nav id="admin-tabs" class="admin-tabs" aria-label="Admin"></nav>
+  <noscript><p style="padding:24px">The admin console needs JavaScript.</p></noscript>
+</body>
+</html>
