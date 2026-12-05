@@ -1,3 +1,5 @@
+import { loadCourse } from './staticData.js';
+
 const API_BASE_URL = '/api/resources';
 
 // Get all resources
@@ -24,12 +26,10 @@ export async function getResourceById(resourceId) {
   }
 }
 
-// Get resources by course code
+// Get resources by course code (static /data/course/<CODE>.json)
 export async function getResourcesByCourseCode(courseCode) {
   try {
-    const response = await fetch(`${API_BASE_URL}/course/${courseCode}`);
-    if (!response.ok) throw new Error('Failed to fetch resources');
-    return await response.json();
+    return (await loadCourse(courseCode)).resources;
   } catch (error) {
     console.error('Error fetching resources:', error);
     throw error;
@@ -156,16 +156,8 @@ export async function getAllTags() {
   }
 }
 
-// Increment download count
-export async function incrementDownloadCount(resourceId) {
-  try {
-    const response = await fetch(`${API_BASE_URL}/${resourceId}/download`, {
-      method: 'POST'
-    });
-    if (!response.ok) throw new Error('Failed to increment download count');
-    return await response.json();
-  } catch (error) {
-    console.error('Error incrementing download count:', error);
-    throw error;
-  }
+// Count a download. Fire-and-forget: sendBeacon survives the page navigating away
+// and never delays or blocks the download itself.
+export function incrementDownloadCount(resourceId) {
+  navigator.sendBeacon(`${API_BASE_URL}/${resourceId}/download`);
 }

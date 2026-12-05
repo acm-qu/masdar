@@ -215,17 +215,3 @@ export async function rejectCourse(courseId) {
     return result;
 }
 
-export async function syncResourceCounts() {
-    const response = await fetch(`${API_BASE}/admin/courses/sync-counts`, {
-        method: 'POST',
-        credentials: 'include'
-    });
-    
-    const result = await response.json();
-    
-    if (!response.ok) {
-        throw new Error(result.error || 'Failed to sync resource counts');
-    }
-    
-    return result;
-}

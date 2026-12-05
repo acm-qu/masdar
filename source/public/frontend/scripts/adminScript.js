@@ -13,8 +13,7 @@ import {
     rejectResource,
     getPendingCourses,
     approveCourse,
-    rejectCourse,
-    syncResourceCounts
+    rejectCourse
 } from '../api/adminApi.js';
 
 // Qatar University Colleges and Departments
@@ -117,6 +116,10 @@ let cancelButtons;
 
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
+  // The page itself is a static file; bounce to login unless the admin session is valid.
+  fetch('/api/admin/courses/pending', { credentials: 'include' }).then((r) => {
+    if (r.status === 401) window.location.href = '/login';
+  });
   console.log('🚀 Admin dashboard initializing...');
   // Initialize DOM elements
   logoutBtn = document.getElementById('logout-btn');
@@ -1056,7 +1059,6 @@ window.approveSubmission = async function(resourceId) {
   
   try {
     await approveResource(resourceId);
-    await syncResourceCounts();
     
     // Show success state
     button.innerHTML = '✓ Approved';
@@ -1201,7 +1203,6 @@ async function handlePendingApprove() {
 
   try {
     await approveResource(resourceId);
-    await syncResourceCounts();
     
     // Show success state
     button.innerHTML = '✓ Approved';
@@ -1716,7 +1717,6 @@ async function handleResourceSubmit(e) {
       showSuccessMessage('Resource created successfully');
     }
 
-    await syncResourceCounts();
     
     // Show success state
     submitBtn.innerHTML = '✓ Saved';
@@ -1795,10 +1795,6 @@ async function handleDelete() {
         await loadCourses();
         await loadResources();
         
-        // Sync resource counts in the background (don't block on it)
-        syncResourceCounts().catch(err => {
-          console.warn('Failed to sync resource counts:', err);
-        });
         
         button.innerHTML = originalText;
         button.classList.remove('success-state');
@@ -1819,10 +1815,6 @@ async function handleDelete() {
         closeAllModals();
         await loadDashboardData();
         
-        // Sync resource counts in the background (don't block on it)
-        syncResourceCounts().catch(err => {
-          console.warn('Failed to sync resource counts:', err);
-        });
         
         button.innerHTML = originalText;
         button.classList.remove('success-state');
@@ -1862,10 +1854,6 @@ async function handleDelete() {
         await loadResources();
         await loadCourses();
         
-        // Sync resource counts in the background (don't block on it)
-        syncResourceCounts().catch(err => {
-          console.warn('Failed to sync resource counts:', err);
-        });
         
         button.innerHTML = originalText;
         button.classList.remove('success-state');

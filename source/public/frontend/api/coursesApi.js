@@ -1,11 +1,11 @@
+import { loadCourses, loadCourse } from './staticData.js';
+
 const API_BASE_URL = '/api/courses';
 
-// Get all courses
+// Get all courses (static /data/courses.json)
 export async function getAllCourses() {
   try {
-    const response = await fetch(API_BASE_URL);
-    if (!response.ok) throw new Error('Failed to fetch courses');
-    return await response.json();
+    return await loadCourses();
   } catch (error) {
     console.error('Error fetching courses:', error);
     throw error;
@@ -24,12 +24,10 @@ export async function getCourseById(courseId) {
   }
 }
 
-// Get course by course code
+// Get course by course code (static /data/course/<CODE>.json)
 export async function getCourseByCourseCode(courseCode) {
   try {
-    const response = await fetch(`${API_BASE_URL}/code/${courseCode}`);
-    if (!response.ok) throw new Error('Failed to fetch course');
-    return await response.json();
+    return (await loadCourse(courseCode)).course;
   } catch (error) {
     console.error('Error fetching course:', error);
     throw error;
@@ -92,20 +90,6 @@ export async function getUniqueSemesters() {
     return await response.json();
   } catch (error) {
     console.error('Error fetching semesters:', error);
-    throw error;
-  }
-}
-
-// Sync resource counts
-export async function syncResourceCounts() {
-  try {
-    const response = await fetch(`${API_BASE_URL}/sync-counts`, {
-      method: 'POST'
-    });
-    if (!response.ok) throw new Error('Failed to sync resource counts');
-    return await response.json();
-  } catch (error) {
-    console.error('Error syncing resource counts:', error);
     throw error;
   }
 }
