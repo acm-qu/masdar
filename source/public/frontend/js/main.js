@@ -1,7 +1,7 @@
 import { html } from './html.js';
 import { icon } from './icons.js';
 import { t, setLang, lang } from './i18n.js';
-import { parse, match, href, legacyRedirect } from './router.js';
+import { parse, match, href, legacyRedirect, mayLeave, setLeaveGuard } from './router.js';
 import { renderShell } from './shell.js';
 import { stagger, reveal, replay, wait, reducedMotion } from './motion.js';
 import * as store from './store.js';
@@ -25,8 +25,12 @@ const view = () => document.getElementById('view');
 let renderId = 0;
 let first = true;
 
+let shownUrl = location.pathname + location.search;
+
 async function render() {
   const id = ++renderId;
+  setLeaveGuard(null);
+  shownUrl = location.pathname + location.search;
   const loc = parse(location);
   setLang(loc.lang);
   const redirect = legacyRedirect(loc, loc.lang);
@@ -152,7 +156,10 @@ document.addEventListener('click', (e) => {
   const url = new URL(link.href, location.href);
   if (url.origin !== location.origin || /^\/(api|files|data)\//.test(url.pathname) || /^\/(login|admin)/.test(url.pathname)) return;
   e.preventDefault();
-  if (url.pathname + url.search !== location.pathname + location.search) navigate(url.pathname + url.search);
+  if (!mayLeave()) return;
+  // The same address again (e.g. "Share another file") starts the page over.
+  if (url.pathname + url.search === location.pathname + location.search) render();
+  else navigate(url.pathname + url.search);
 });
 
 document.addEventListener('submit', (e) => {
@@ -171,7 +178,11 @@ document.addEventListener('keydown', (e) => {
   if (input) { input.focus(); input.select(); } else navigate(href('/search'));
 });
 
-window.addEventListener('popstate', render);
+window.addEventListener('popstate', () => {
+  // Back/forward can't be cancelled, so undo it when the page asks to stay.
+  if (!mayLeave()) return history.pushState(null, '', shownUrl);
+  render();
+});
 
 // Phones: the tab bar slides away while scrolling down and returns on the way up.
 let lastY = 0;

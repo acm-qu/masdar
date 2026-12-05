@@ -54,3 +54,12 @@ export function match(path) {
   }
   return { view: 'notFound', section: null, params: [] };
 }
+
+// A page can ask to be confirmed before leaving (an upload in progress). The guard returns
+// the question to ask, or nothing when leaving is fine. Cleared on every page change.
+let leaveGuard = null;
+export const setLeaveGuard = (fn) => { leaveGuard = fn; };
+export function mayLeave() {
+  const question = leaveGuard?.();
+  return !question || window.confirm(question);
+}
