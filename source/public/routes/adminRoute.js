@@ -3,24 +3,16 @@ import {
   addCourse,
   updateCourse,
   deleteCourse,
-  fetchPendingCourses,
-  approveCourse,
-  rejectCourse
+  approveCourse
 } from '../services/coursesDbService.js';
 import {
-  addResource,
   updateResource,
   deleteResource,
-  fetchResourceById,
-  addTagToResource,
-  removeTagFromResource,
-  fetchPendingResources,
-  approveResource,
-  rejectResource
+  fetchResourceById
 } from '../services/resourcesDbService.js';
 import authenticateJWT from '../middleware/jwtMiddleware.js';
 import { scheduleRebuild } from '../services/buildStaticData.js';
-import { deleteFile } from '../services/localFileService.js';
+import { deleteFile, localPath } from '../services/localFileService.js';
 import * as admin from '../services/adminService.js';
 
 const adminRouter = express.Router();
@@ -89,24 +81,6 @@ adminRouter.delete('/courses/:id', async (req, res) => {
 
 // ==================== RESOURCE ROUTES ====================
 
-// POST /api/admin/resources - Add a new resource
-adminRouter.post('/resources', async (req, res) => {
-  try {
-    const { courseCode, title, type, fileUrl, fileName, fileSize, semester } = req.body;
-
-    if (!courseCode || !title || !type || !fileUrl || !fileName || !fileSize || !semester) {
-      return res.status(400).json({ 
-        error: 'Missing required fields: courseCode, title, type, fileUrl, fileName, fileSize, semester' 
-      });
-    }
-
-    const resource = await addResource(req.body);
-    res.status(201).json({ message: 'Resource created successfully', resource });
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to create resource', message: error.message });
-  }
-});
-
 // PUT /api/admin/resources/:id - Update a resource
 adminRouter.put('/resources/:id', async (req, res) => {
   try {
@@ -144,55 +118,6 @@ adminRouter.delete('/resources/:id', async (req, res) => {
   }
 });
 
-// POST /api/admin/resources/:id/tags - Add tag to resource
-adminRouter.post('/resources/:id/tags', async (req, res) => {
-  try {
-    const { tag } = req.body;
-    if (!tag) {
-      return res.status(400).json({ error: 'Tag is required' });
-    }
-
-    const success = await addTagToResource(req.params.id, tag);
-    if (!success) {
-      return res.status(404).json({ error: 'Resource not found' });
-    }
-    res.json({ message: 'Tag added successfully' });
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to add tag', message: error.message });
-  }
-});
-
-// DELETE /api/admin/resources/:id/tags - Remove tag from resource
-adminRouter.delete('/resources/:id/tags', async (req, res) => {
-  try {
-    const { tag } = req.body;
-    if (!tag) {
-      return res.status(400).json({ error: 'Tag is required' });
-    }
-
-    const success = await removeTagFromResource(req.params.id, tag);
-    if (!success) {
-      return res.status(404).json({ error: 'Resource not found' });
-    }
-    res.json({ message: 'Tag removed successfully' });
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to remove tag', message: error.message });
-  }
-});
-
-// ==================== PENDING SUBMISSIONS ROUTES ====================
-
-// GET /api/admin/courses/pending - Get all pending course requests
-adminRouter.get('/courses/pending', async (req, res) => {
-  try {
-    const pendingCourses = await fetchPendingCourses();
-    res.json(pendingCourses);
-  } catch (error) {
-    console.error('❌ Error fetching pending courses:', error);
-    res.status(500).json({ error: 'Failed to fetch pending courses', message: error.message });
-  }
-});
-
 // PUT /api/admin/courses/:id/approve - Approve a pending course
 adminRouter.put('/courses/:id/approve', async (req, res) => {
   try {
@@ -204,60 +129,6 @@ adminRouter.put('/courses/:id/approve', async (req, res) => {
     res.json({ message: 'Course approved successfully', course });
   } catch (error) {
     res.status(500).json({ error: 'Failed to approve course', message: error.message });
-  }
-});
-
-// DELETE /api/admin/courses/:id/reject - Reject a pending course
-adminRouter.delete('/courses/:id/reject', async (req, res) => {
-  try {
-    const success = await rejectCourse(req.params.id);
-    if (!success) {
-      return res.status(404).json({ error: 'Course not found' });
-    }
-    
-    res.json({ message: 'Course rejected successfully' });
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to reject course', message: error.message });
-  }
-});
-
-// GET /api/admin/resources/pending - Get all pending submissions
-adminRouter.get('/resources/pending', async (req, res) => {
-  try {
-    const pendingResources = await fetchPendingResources();
-    res.json(pendingResources);
-  } catch (error) {
-    console.error('❌ Error fetching pending resources:', error);
-    res.status(500).json({ error: 'Failed to fetch pending resources', message: error.message });
-  }
-});
-
-// POST /api/admin/resources/:id/approve - Approve a pending submission
-adminRouter.post('/resources/:id/approve', async (req, res) => {
-  try {
-    const resource = await approveResource(req.params.id);
-    if (!resource) {
-      return res.status(404).json({ error: 'Resource not found' });
-    }
-
-    res.json({ message: 'Resource approved successfully', resource });
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to approve resource', message: error.message });
-  }
-});
-
-// POST /api/admin/resources/:id/reject - Reject a pending submission
-adminRouter.post('/resources/:id/reject', async (req, res) => {
-  try {
-    const rejected = await rejectResource(req.params.id);
-    if (!rejected) {
-      return res.status(404).json({ error: 'Resource not found' });
-    }
-    await deleteFile(rejected.fileUrl);
-    
-    res.json({ message: 'Resource rejected successfully' });
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to reject resource', message: error.message });
   }
 });
 
@@ -295,6 +166,15 @@ adminRouter.get('/files', wrap(async (req, res) => {
 adminRouter.get('/files/:id', wrap(async (req, res) => {
   const f = await admin.getFile(req.params.id);
   return f ? res.json(f) : res.status(404).json({ error: 'File not found' });
+}));
+
+// GET /api/admin/files/:id/raw: the uploaded file itself, also while it is still private.
+adminRouter.get('/files/:id/raw', wrap(async (req, res) => {
+  const f = await admin.getFile(req.params.id);
+  const file = f && (await localPath(f.fileUrl));
+  if (!file) return res.status(404).json({ error: 'File not found' });
+  res.set({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
+  res.sendFile(file, { headers: { 'Content-Disposition': `inline; filename="${encodeURIComponent(f.fileName || 'file')}"` } });
 }));
 
 // { withCourse: true } also approves the file's course when it is still waiting for review.

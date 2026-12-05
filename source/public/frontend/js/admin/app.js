@@ -63,6 +63,8 @@ function ago(date) {
   const d = Math.round(s / 86400);
   return d === 1 ? 'yesterday' : `${d} days ago`;
 }
+// Our own uploads open through the API (they stay private until approved); links open as they are.
+const fileHref = (id, url) => (String(url).startsWith('/files/') ? `/api/admin/files/${id}/raw` : url);
 const options = (list, value, label = (x) => x) => list.map((x) => html`<option value="${x}" ${String(x) === String(value ?? '') ? html`selected` : ''}>${label(x)}</option>`);
 
 // ---------- shell ----------
@@ -262,7 +264,7 @@ function reviewList(queue, tab) {
         ${r.note ? html`<span class="report-note">“${r.note}”</span>` : ''}
       </span>
       <span class="report-actions">
-        <a class="btn btn-ghost small" href="${r.fileUrl}" target="_blank" rel="noopener">Open file</a>
+        <a class="btn btn-ghost small" href="${fileHref(r.fileId, r.fileUrl)}" target="_blank" rel="noopener">Open file</a>
         <button type="button" class="btn btn-ghost small" data-edit-file="${r.fileId}">Edit</button>
         <button type="button" class="btn btn-ghost small danger-text" data-remove-file="${r.fileId}">Remove file</button>
         <button type="button" class="btn btn-outline small" data-dismiss="${r._id}">Dismiss</button>
@@ -347,7 +349,7 @@ async function fileItem(id, queue) {
               <div><dt>Sent</dt><dd>${ago(f.uploadDate)}</dd></div>
               <div><dt>Answer by email</dt><dd>Not yet available</dd></div>
             </dl>
-            <a class="btn btn-outline btn-block" href="${f.fileUrl}" target="_blank" rel="noopener">${icon('link', 20)}Open the file to check it</a>
+            <a class="btn btn-outline btn-block" href="${fileHref(f._id, f.fileUrl)}" target="_blank" rel="noopener">${icon('link', 20)}Open the file to check it</a>
           </aside>
         </div>
         <div class="item-actions">
@@ -632,7 +634,7 @@ async function filesTable(q) {
             <td class="num" data-label="Helped">${f.helpful}</td>
             <td>${pill(f.status)}</td>
             <td class="actions">
-              <a class="icon-btn" href="${f.fileUrl}" target="_blank" rel="noopener" aria-label="Open ${f.title}">${icon('link', 18)}</a>
+              <a class="icon-btn" href="${fileHref(f._id, f.fileUrl)}" target="_blank" rel="noopener" aria-label="Open ${f.title}">${icon('link', 18)}</a>
               <button type="button" class="btn btn-ghost small" data-edit aria-label="Edit ${f.title}">Edit</button>
               <button type="button" class="btn btn-ghost small danger-text" data-delete aria-label="Delete ${f.title}">Delete</button>
             </td></tr>`)}</tbody>
