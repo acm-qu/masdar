@@ -7,6 +7,7 @@ import { normalize } from './pgService.js';
 // Writes the public catalogue as static JSON so LiteSpeed serves every student read
 // without running Node or touching PostgreSQL:
 //   data/courses.json        approved courses (with resourceCount)
+//   data/files.json          every approved file in a compact form, for Home's lists and search
 //   data/course/<CODE>.json  { course, resources } for one course, CODE = "CMPS151"
 async function writeJson(file, value) {
   await writeFile(file + '.tmp', JSON.stringify(value));
@@ -27,6 +28,7 @@ export async function buildStaticData(dataDir = process.env.DATA_DIR) {
   }
 
   await writeJson(path.join(dataDir, 'courses.json'), courses);
+  await writeJson(path.join(dataDir, 'files.json'), resources.map(fileEntry));
   const written = new Set();
   for (const course of courses) {
     const code = normalize(course.courseCode);
@@ -38,6 +40,15 @@ export async function buildStaticData(dataDir = process.env.DATA_DIR) {
   for (const f of await readdir(courseDir)) {
     if (!written.has(f)) await rm(path.join(courseDir, f), { force: true });
   }
+}
+
+// One file in files.json: short keys keep the index small (~200 bytes per file).
+export function fileEntry(r) {
+  return {
+    id: r._id, code: r.courseCode, title: r.title, type: r.type, year: r.year, semester: r.semester,
+    url: r.fileUrl, name: r.fileName, size: r.fileSize, downloads: r.downloads,
+    added: r.uploadDate, tags: r.tags,
+  };
 }
 
 // Admin actions come in bursts; coalesce them into one rebuild shortly after.
