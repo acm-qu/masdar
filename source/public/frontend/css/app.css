@@ -507,6 +507,7 @@ mark { background: var(--accent-tint); color: inherit; border-radius: 2px; paddi
 .college-name { font-size: var(--body-l-size); line-height: var(--body-l-lh); font-weight: 600; }
 .disclosure { display: flex; color: var(--ink-3); transition: transform var(--t-mid) var(--ease); transform: rotate(90deg); }
 .college[open] .disclosure { transform: rotate(-90deg); }
+[dir="rtl"] .disclosure .chev { transform: none; } /* up/down needs no mirroring */
 .dept-list { list-style: none; margin: 0 0 12px; padding: 0; animation: m-fade-up var(--t-mid) var(--ease) both; }
 .dept-link {
   min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 8px 12px; margin-inline: -12px; border-radius: var(--radius-2);
