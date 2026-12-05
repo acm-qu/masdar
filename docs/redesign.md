@@ -51,7 +51,8 @@ Old links keep working: `/views/courseDetail.html?code=X` → `/c/X`, `/submit` 
 4. Admin console with decline reasons and the reports queue. **Done.** Sign-in stays a single
    moderator password (no accounts); the console is English only; decline reasons are kept for
    moderators until email answers arrive with the later branch.
-5. Clean-up of the old frontend, accessibility pass, docs.
+5. Clean-up of the old frontend, accessibility pass, docs. **Done.** axe-core reports no
+   violations on any page (both languages, both themes, phone/tablet/desktop, sheets, console).
 
 Previews run locally (dev server + `postgres:9.6` container); this branch is not deployed to
 masdar.qu.acm.org until it's reviewed. Before merging: one real browser upload through the new
