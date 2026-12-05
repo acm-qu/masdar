@@ -35,10 +35,20 @@ export function toggleSaved(code) {
 export const seenIds = (code) => read(`seen:${code}`, null);
 export const markSeen = (code, ids) => write(`seen:${code}`, ids);
 
-// Helpful votes on this device: { fileId: true }.
+// Helpful votes on this device: { fileId: { on, pending, gen } }.
+//   on:      this device's current vote
+//   pending: net change (+1/-1/0) not yet in the static count, which is rebuilt hourly
+//   gen:     when the static data this device was looking at was generated
+// When newer static data arrives (generated > gen) the pending change is assumed counted.
 export const helpfulVotes = () => read('helpful', {});
-export function setHelpful(id, on) {
+export function helpfulState(id, generated = 0) {
+  const v = helpfulVotes()[id];
+  if (!v) return { on: false, pending: 0 };
+  return { on: v.on, pending: generated > v.gen ? 0 : v.pending };
+}
+export function setHelpful(id, on, generated = 0) {
   const votes = helpfulVotes();
-  if (on) votes[id] = true; else delete votes[id];
+  const prev = helpfulState(id, generated);
+  votes[id] = { on, pending: prev.pending + (on ? 1 : -1), gen: generated };
   write('helpful', votes);
 }
