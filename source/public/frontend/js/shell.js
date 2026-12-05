@@ -62,6 +62,7 @@ export function renderShell(section, { query = '', back = null } = {}) {
       ${icon('search')}<span class="placeholder">${t('search.placeholder')}</span>
     </a>`);
 
+  document.getElementById('dock').setAttribute('aria-label', t('search.label'));
   document.getElementById('skip').textContent = t('nav.skip');
 }
 

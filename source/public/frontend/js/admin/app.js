@@ -246,7 +246,7 @@ async function overview() {
 // ---------- review queue ----------
 
 function reviewList(queue, tab) {
-  const seg = (key, label, n) => html`<a class="seg-btn" role="radio" href="/admin/review?tab=${key}" aria-checked="${tab === key}">${label} <span class="count">${n}</span></a>`;
+  const seg = (key, label, n) => html`<a class="seg-btn" role="radio" href="/admin/review?tab=${key}" aria-checked="${String(tab === key)}">${label} <span class="count">${n}</span></a>`;
   const oldest = tab === 'files' ? queue.files[0] && `/admin/review/file/${queue.files[0]._id}`
     : tab === 'courses' ? queue.courses[0] && `/admin/review/course/${queue.courses[0]._id}` : null;
   let list;

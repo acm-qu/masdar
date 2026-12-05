@@ -54,11 +54,11 @@ export function helpfulButton(f, generated, style = 'pill') {
   const on = store.helpfulState(f.id, generated).on;
   const n = helpfulCount(f, generated);
   if (style === 'sheet') {
-    return html`<button type="button" class="sheet-row" data-helpful="${f.id}" data-style="sheet" aria-pressed="${on}">
+    return html`<button type="button" class="sheet-row" data-helpful="${f.id}" data-style="sheet" aria-pressed="${String(on)}">
       ${icon('helpful')}<span class="sheet-row-text"><span>${t('helpful.mark')}</span><span class="sub" data-helpful-count>${n ? plural('helpful', n) : t('helpful.none')}</span></span>
       <span class="check" aria-hidden="true">${icon('check', 20)}</span></button>`;
   }
-  return html`<button type="button" class="helpful-pill" data-act="helpful" data-helpful="${f.id}" aria-pressed="${on}">${icon('helpful', 18)}<span>${t('helpful.label')} · <span data-helpful-count>${n}</span></span></button>`;
+  return html`<button type="button" class="helpful-pill" data-act="helpful" data-helpful="${f.id}" aria-pressed="${String(on)}">${icon('helpful', 18)}<span>${t('helpful.label')} · <span data-helpful-count>${n}</span></span></button>`;
 }
 
 // ---------- share ----------

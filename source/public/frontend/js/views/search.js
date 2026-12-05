@@ -23,6 +23,7 @@ export async function render({ query }) {
 
   const content = html`
     <div class="page narrow search-page">
+      <h1 class="sr-only">${t('search.title')}</h1>
       <form class="search-box" role="search" data-search-live>
         <div class="search-field big">
           ${icon('search', 24)}
@@ -113,7 +114,7 @@ function results(q, sort, courses, files, byCode) {
         ? (a, b) => (b.downloads || 0) - (a.downloads || 0)
         : (a, b) => new Date(b.added) - new Date(a.added));
       return html`<section class="result-group">
-        <h1 class="page-title">${sort === 'downloads' ? t('search.allDownloads') : t('search.allRecent')}</h1>
+        <h2 class="page-title">${sort === 'downloads' ? t('search.allDownloads') : t('search.allRecent')}</h2>
         <ul class="rows" role="list" data-stagger>${list.map((f) => fileResult(f, [], byCode, sort))}</ul></section>`;
     }
     const [before, after = ''] = t('search.hint', { code: '\u0000' }).split('\u0000');

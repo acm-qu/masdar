@@ -80,7 +80,7 @@ export async function render({ params, query }) {
             <p class="meta"><span class="place">${placeBits} · </span>${metaBits}</p>
           </div>
           <div class="course-actions">
-            <button type="button" class="btn btn-ghost" data-act="save" aria-pressed="${saved}">${icon(saved ? 'savedFill' : 'saved', 20)}<span>${saved ? t('course.saved') : t('course.save')}</span></button>
+            <button type="button" class="btn btn-ghost" data-act="save" aria-pressed="${String(saved)}">${icon(saved ? 'savedFill' : 'saved', 20)}<span>${saved ? t('course.saved') : t('course.save')}</span></button>
             <button type="button" class="btn btn-ghost" data-act="share">${icon('share', 20)}<span>${t('course.share')}</span></button>
             <a class="btn btn-primary add-file" href="${href(`/contribute/file?course=${encodeURIComponent(c)}`)}">${icon('plus', 20)}<span>${t('course.addFile')}</span></a>
           </div>
@@ -123,8 +123,8 @@ export async function render({ params, query }) {
       if (state.year !== 'all') url.searchParams.set('year', state.year);
       history.replaceState(null, '', url.pathname + url.search);
     };
-    const tab = (key, label, n) => html`<button type="button" role="tab" class="tab-btn" data-type="${key}" aria-selected="${state.type === key}">${label} <span class="count">${n}</span></button>`;
-    const yearBtn = (key, label) => html`<button type="button" role="radio" class="seg-btn" data-year="${key}" aria-checked="${state.year === key}">${label}</button>`;
+    const tab = (key, label, n) => html`<button type="button" role="tab" class="tab-btn" data-type="${key}" aria-selected="${String(state.type === key)}">${label} <span class="count">${n}</span></button>`;
+    const yearBtn = (key, label) => html`<button type="button" role="radio" class="seg-btn" data-year="${key}" aria-checked="${String(state.year === key)}">${label}</button>`;
 
     draw(false);
 

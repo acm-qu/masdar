@@ -53,3 +53,10 @@ test('uploads keep the standard name and refuse what the server would', () => {
   assert.equal(upload.checkFile({ name: 'a.pdf', size: 0 }), 'empty_file');
   assert.equal(upload.checkFile({ name: 'a.pdf', size: upload.MAX_BYTES + 1 }), 'too_large');
 });
+
+test('html escapes values, renders false as nothing, and keeps "false" when asked', async () => {
+  const { html } = await import('../public/frontend/js/html.js');
+  assert.equal(String(html`<b>${'<img onerror=x>'}</b>`), '<b>&lt;img onerror=x&gt;</b>');
+  assert.equal(String(html`<i>${false}</i>`), '<i></i>');
+  assert.equal(String(html`<button aria-pressed="${String(false)}">`), '<button aria-pressed="false">');
+});
