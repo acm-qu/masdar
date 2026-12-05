@@ -74,9 +74,9 @@ resourcesRouter.post('/submit', submitLimiter, async (req, res) => {
     if (!(year >= 1977 && year <= new Date().getFullYear() + 1)) return bad('bad_year', 'Enter the year the material is from.');
     if (semester && !SEMESTERS.includes(semester)) return bad('bad_semester', 'Unknown semester.');
     if (!validFileUrl(b.fileUrl)) return bad('bad_link', 'Invalid file link.');
-    // The course must already be on Masdar (approved or waiting for review).
+    // The course must already be on Masdar (approved or waiting for review; rejected ones are deleted).
     const course = await fetchCourseByCourseCode(b.courseCode);
-    if (!course || course.status === 'declined') return bad('unknown_course', 'This course is not on Masdar yet. Request it first.');
+    if (!course) return bad('unknown_course', 'This course is not on Masdar yet. Request it first.');
 
     let tags = b.tags;
     if (typeof tags === 'string') { try { tags = JSON.parse(tags); } catch { tags = []; } }

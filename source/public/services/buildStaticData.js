@@ -19,7 +19,11 @@ export async function buildStaticData(dataDir = process.env.DATA_DIR) {
   const courseDir = path.join(dataDir, 'course');
   await mkdir(courseDir, { recursive: true });
 
-  const [courses, resources] = await Promise.all([fetchAllCourses(), fetchAllResources()]);
+  const [courses, all] = await Promise.all([fetchAllCourses(), fetchAllResources()]);
+  // A file can be approved before its course (files may be shared for a course still in review);
+  // it goes public only once the course does, so nothing links to a course page that isn't there.
+  const live = new Set(courses.map((c) => normalize(c.courseCode)));
+  const resources = all.filter((r) => live.has(normalize(r.courseCode)));
   const byCode = new Map();
   for (const r of resources) {
     const code = normalize(r.courseCode);
