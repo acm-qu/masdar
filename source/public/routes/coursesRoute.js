@@ -8,15 +8,16 @@ import {
   searchCourses,
   getUniqueDepartments,
   getUniqueSemesters,
-  syncResourceCounts,
   addCourse
 } from '../services/coursesDbService.js';
+import rateLimit from '../middleware/rateLimit.js';
 
 const coursesRouter = express.Router();
+const requestLimiter = rateLimit({ max: 20, windowMs: 60 * 60 * 1000 });
 
 // POST /api/courses/request - Submit a new course request (adds directly)
 // MUST be before /:id route to avoid conflict
-coursesRouter.post('/request', async (req, res) => {
+coursesRouter.post('/request', requestLimiter, async (req, res) => {
   try {
     const { courseCode, courseName, department, college } = req.body;
 
@@ -42,7 +43,6 @@ coursesRouter.post('/request', async (req, res) => {
       courseName,
       college,
       department,
-      resourceCount: 0,
       status: 'pending'
     });
 
@@ -58,16 +58,6 @@ coursesRouter.post('/request', async (req, res) => {
       error: 'Failed to add course', 
       message: error.message 
     });
-  }
-});
-
-// POST /api/courses/sync-counts - Sync resource counts (public endpoint)
-coursesRouter.post('/sync-counts', async (req, res) => {
-  try {
-    await syncResourceCounts();
-    res.json({ message: 'Resource counts synced successfully' });
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to sync resource counts', message: error.message });
   }
 });
 

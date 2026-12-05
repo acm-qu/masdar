@@ -3,11 +3,6 @@ import {
   addCourse,
   updateCourse,
   deleteCourse,
-  incrementResourceCount,
-  incrementResourceCountByCode,
-  decrementResourceCount,
-  decrementResourceCountByCode,
-  syncResourceCounts,
   fetchPendingCourses,
   approveCourse,
   rejectCourse
@@ -24,11 +19,24 @@ import {
   rejectResource
 } from '../services/resourcesDbService.js';
 import authenticateJWT from '../middleware/jwtMiddleware.js';
+import { scheduleRebuild } from '../services/buildStaticData.js';
+import { deleteFile } from '../services/localFileService.js';
 
 const adminRouter = express.Router();
 
 // Apply JWT authentication to all admin routes
 adminRouter.use(authenticateJWT);
+
+// Any successful admin write changes the public catalogue: rebuild the static JSON students read.
+adminRouter.use((req, res, next) => {
+  if (req.method !== 'GET') res.on('finish', () => res.statusCode < 400 && scheduleRebuild());
+  next();
+});
+
+// Duplicate course code (unique index) -> 409 instead of a generic 500
+const sendError = (res, error, what) => error.code === '23505'
+  ? res.status(409).json({ error: 'A course with this code already exists' })
+  : res.status(500).json({ error: `Failed to ${what}`, message: error.message });
 
 // ==================== COURSE ROUTES ====================
 
@@ -46,7 +54,7 @@ adminRouter.post('/courses', async (req, res) => {
     const course = await addCourse(req.body);
     res.status(201).json({ message: 'Course created successfully', course });
   } catch (error) {
-    res.status(500).json({ error: 'Failed to create course', message: error.message });
+    sendError(res, error, 'create course');
   }
 });
 
@@ -59,7 +67,7 @@ adminRouter.put('/courses/:id', async (req, res) => {
     }
     res.json({ message: 'Course updated successfully' });
   } catch (error) {
-    res.status(500).json({ error: 'Failed to update course', message: error.message });
+    sendError(res, error, 'update course');
   }
 });
 
@@ -90,14 +98,6 @@ adminRouter.post('/resources', async (req, res) => {
     }
 
     const resource = await addResource(req.body);
-    
-    // Increment the resource count for the course
-    // Note: You'll need to get the courseId first if using courseId instead of courseCode
-    // For now, this assumes you have the courseId in req.body or can fetch it
-    if (req.body.courseId) {
-      await incrementResourceCount(req.body.courseId);
-    }
-
     res.status(201).json({ message: 'Resource created successfully', resource });
   } catch (error) {
     res.status(500).json({ error: 'Failed to create resource', message: error.message });
@@ -124,6 +124,7 @@ adminRouter.delete('/resources/:id', async (req, res) => {
     if (!deleted) {
       return res.status(404).json({ error: 'Resource not found' });
     }
+    await deleteFile(deleted.fileUrl);
 
     res.json({ message: 'Resource deleted successfully', success: true });
   } catch (error) {
@@ -174,8 +175,6 @@ adminRouter.delete('/resources/:id/tags', async (req, res) => {
 adminRouter.get('/courses/pending', async (req, res) => {
   try {
     const pendingCourses = await fetchPendingCourses();
-    console.log('📊 Fetching pending courses from DB, found:', pendingCourses.length, 'items');
-    console.log('📋 Pending courses data:', pendingCourses);
     res.json(pendingCourses);
   } catch (error) {
     console.error('❌ Error fetching pending courses:', error);
@@ -215,8 +214,6 @@ adminRouter.delete('/courses/:id/reject', async (req, res) => {
 adminRouter.get('/resources/pending', async (req, res) => {
   try {
     const pendingResources = await fetchPendingResources();
-    console.log('📊 Fetching pending resources from DB, found:', pendingResources.length, 'items');
-    console.log('📋 Pending resources data:', pendingResources);
     res.json(pendingResources);
   } catch (error) {
     console.error('❌ Error fetching pending resources:', error);
@@ -232,9 +229,6 @@ adminRouter.post('/resources/:id/approve', async (req, res) => {
       return res.status(404).json({ error: 'Resource not found' });
     }
 
-    // Increment resource count for the course using courseCode
-    await incrementResourceCountByCode(resource.courseCode);
-    
     res.json({ message: 'Resource approved successfully', resource });
   } catch (error) {
     res.status(500).json({ error: 'Failed to approve resource', message: error.message });
@@ -244,27 +238,15 @@ adminRouter.post('/resources/:id/approve', async (req, res) => {
 // POST /api/admin/resources/:id/reject - Reject a pending submission
 adminRouter.post('/resources/:id/reject', async (req, res) => {
   try {
-    const success = await rejectResource(req.params.id);
-    if (!success) {
+    const rejected = await rejectResource(req.params.id);
+    if (!rejected) {
       return res.status(404).json({ error: 'Resource not found' });
     }
+    await deleteFile(rejected.fileUrl);
     
     res.json({ message: 'Resource rejected successfully' });
   } catch (error) {
     res.status(500).json({ error: 'Failed to reject resource', message: error.message });
-  }
-});
-
-// POST /api/admin/courses/sync-counts - Sync resource counts for all courses
-adminRouter.post('/courses/sync-counts', async (req, res) => {
-  try {
-    const results = await syncResourceCounts();
-    res.json({ 
-      message: 'Resource counts synced successfully', 
-      results 
-    });
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to sync resource counts', message: error.message });
   }
 });
 

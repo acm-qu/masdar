@@ -1,0 +1,32 @@
+# Docroot .htaccess for masdar.qu.acm.org (copied by deploy/deploy.sh).
+# LiteSpeed serves everything here directly; only /api reaches Node (its config lives in api/.htaccess).
+
+RewriteEngine On
+
+# Force HTTPS
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+# Page routes that used to be served by Express
+RewriteRule ^login/?$ views/login.html [L]
+RewriteRule ^admin/?$ views/admin.html [L]
+
+# SPA fallback: unknown paths (no file, no dir) outside api/data/files load the app shell
+RewriteCond %{REQUEST_URI} !^/(api|data|files)/
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.html [L]
+
+Options -Indexes
+
+<IfModule mod_headers.c>
+  # Images rarely change; a day is fine.
+  <FilesMatch "\.(png|jpe?g|webp|svg|ico)$">
+    Header set Cache-Control "public, max-age=86400"
+  </FilesMatch>
+  # Code filenames aren't versioned, so revalidate every load (a cheap 304 from LiteSpeed)
+  # so a deploy reaches every visitor immediately.
+  <FilesMatch "\.(html|js|css)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

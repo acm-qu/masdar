@@ -4,8 +4,10 @@
   "description": "The go-to website for any content related to QU Lecture Notes, Useful Content, Papers, Past Exams, and more!",
   "main": "server.js",
   "scripts": {
-    "test": "node server.js",
-    "start": "node server.js"
+    "start": "node --env-file-if-exists=.env server.js",
+    "dev": "node --env-file-if-exists=.env --watch server.js",
+    "build-data": "node --env-file-if-exists=.env scripts/cron.js hourly",
+    "test": "node --env-file-if-exists=.env --test"
   },
   "keywords": [
     "QU",
@@ -17,15 +19,14 @@
   ],
   "author": "Ahmed Elsheshtawy",
   "license": "ISC",
+  "engines": {
+    "node": ">=24"
+  },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.967.0",
-    "@aws-sdk/s3-request-presigner": "^3.968.0",
     "cookie-parser": "^1.4.7",
-    "dotenv": "^17.2.3",
     "express": "^5.2.1",
     "jsonwebtoken": "^9.0.3",
-    "mongodb": "^7.0.0",
-    "multer": "^2.0.2"
+    "pg": "^8.13.1"
   },
   "type": "module"
 }

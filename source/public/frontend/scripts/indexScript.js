@@ -1,4 +1,4 @@
-import { getAllCourses, syncResourceCounts } from '../api/coursesApi.js';
+import { getAllCourses } from '../api/coursesApi.js';
 
 // DOM Elements
 const coursesGrid = document.getElementById('courses-grid');
@@ -254,7 +254,5 @@ document.addEventListener('DOMContentLoaded', () => {
   // Setup pagination button listeners
   nextPageBtn.addEventListener('click', goToNextPage);
   prevPageBtn.addEventListener('click', goToPreviousPage);
-  
-  // Sync resource counts in background (non-blocking)
-  syncResourceCounts().catch(err => console.warn('Failed to sync resource counts:', err));
+
 });

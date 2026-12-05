@@ -1,5 +1,4 @@
 import express from 'express';
-import multer from 'multer';
 import {
   fetchAllResources,
   fetchResourceById,
@@ -17,98 +16,21 @@ import {
   incrementDownloadCount,
   addResource
 } from '../services/resourcesDbService.js';
-import { uploadFile, generatePresignedUploadUrl } from '../services/cloudflareService.js';
+import rateLimit from '../middleware/rateLimit.js';
+import { isLocalFileUrl } from '../services/localFileService.js';
 
 const resourcesRouter = express.Router();
 
-// ============================================================================
-// CONSTANTS & CONFIGURATION
-// ============================================================================
+const submitLimiter = rateLimit({ max: 30, windowMs: 60 * 60 * 1000 });
+const downloadLimiter = rateLimit({ max: 600, windowMs: 60 * 60 * 1000 });
 
-/**
- * Allowed MIME types for file uploads
- * Supports: PDF, Word, PowerPoint, ZIP, RAR, PNG, JPEG
- */
-const ALLOWED_FILE_TYPES = [
-  'application/pdf',
-  'application/msword',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'application/vnd.ms-powerpoint',
-  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-  'application/zip',
-  'application/x-zip-compressed',
-  'application/x-rar-compressed',
-  'application/vnd.rar',
-  'application/x-rar',
-  'application/octet-stream',
-  'image/png',
-  'image/jpeg',
-  'image/jpg',
-];
-
-const MAX_FILE_SIZE = 150 * 1024 * 1024; // 150MB
-const FILE_TYPE_ERROR_MESSAGE = 'Invalid file type. Only PDF, DOC, DOCX, PPT, PPTX, ZIP, RAR, PNG, and JPG files are allowed.';
-
-/**
- * Multer configuration for handling file uploads in memory
- * Files are temporarily stored in memory before being uploaded to Cloudflare R2
- */
-const upload = multer({ 
-  storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_FILE_SIZE },
-  fileFilter: (req, file, cb) => {
-    if (ALLOWED_FILE_TYPES.includes(file.mimetype)) {
-      cb(null, true);
-    } else {
-      cb(new Error(FILE_TYPE_ERROR_MESSAGE));
-    }
-  }
-});
+// A submission must point at a file uploaded here (/files/<id>/...) or an external http(s) link.
+const validFileUrl = (url) => isLocalFileUrl(url) || /^https?:\/\/\S+$/i.test(String(url || ''));
 
 // ============================================================================
-// UPLOAD & SUBMISSION ROUTES (Public - No authentication required)
+// SUBMISSION ROUTES (Public - No authentication required)
+// Files are uploaded first through /api/uploads (see uploadsRoute.js).
 // ============================================================================
-
-/**
- * POST /api/resources/presigned-url
- * Generate a presigned URL for direct file upload to Cloudflare R2
- * This allows clients to upload files directly to cloud storage
- * 
- * Request body: { fileName: string, fileType: string }
- * Response: { uploadUrl, fileKey, publicUrl, fileName }
- */
-resourcesRouter.post('/presigned-url', async (req, res) => {
-  try {
-    const { fileName, fileType } = req.body;
-
-    // Validate required fields
-    if (!fileName || !fileType) {
-      return res.status(400).json({ 
-        error: 'fileName and fileType are required' 
-      });
-    }
-
-    // Validate file type - also check extension for RAR files (MIME type varies)
-    const isRarFile = fileName.toLowerCase().endsWith('.rar');
-    if (!ALLOWED_FILE_TYPES.includes(fileType) && !isRarFile) {
-      return res.status(400).json({ 
-        error: `Invalid file type (${fileType}). ${FILE_TYPE_ERROR_MESSAGE}` 
-      });
-    }
-
-    // Generate presigned URL from Cloudflare service
-    const { uploadUrl, fileKey, publicUrl } = await generatePresignedUploadUrl(fileName, fileType);
-
-    res.json({ uploadUrl, fileKey, publicUrl, fileName });
-    
-  } catch (error) {
-    console.error('Error generating presigned URL:', error);
-    res.status(500).json({ 
-      error: 'Failed to generate upload URL', 
-      message: error.message 
-    });
-  }
-});
 
 /**
  * POST /api/resources/submit
@@ -125,10 +47,9 @@ resourcesRouter.post('/presigned-url', async (req, res) => {
  *   fileSize?: number
  *   description?: string
  *   tags?: string[] | string (JSON)
- *   status?: string
  * }
  */
-resourcesRouter.post('/submit', async (req, res) => {
+resourcesRouter.post('/submit', submitLimiter, async (req, res) => {
   try {
     const { 
       courseCode, 
@@ -139,8 +60,7 @@ resourcesRouter.post('/submit', async (req, res) => {
       fileName, 
       fileSize, 
       description, 
-      tags, 
-      status 
+      tags
     } = req.body;
 
     // Validate required fields
@@ -148,6 +68,9 @@ resourcesRouter.post('/submit', async (req, res) => {
       return res.status(400).json({ 
         error: 'Missing required fields. Please provide courseCode, title, type, year, and fileUrl.' 
       });
+    }
+    if (!validFileUrl(fileUrl)) {
+      return res.status(400).json({ error: 'Invalid file link.' });
     }
 
     // Parse tags - handle both string (JSON) and array formats
@@ -168,7 +91,7 @@ resourcesRouter.post('/submit', async (req, res) => {
       fileSize: fileSize || null,
       tags: parsedTags,
       downloads: 0,
-      status: status || 'pending', // Default to pending for manual review
+      status: 'pending', // Always reviewed by an admin; clients can't self-approve
       uploadDate: new Date()
     };
 
@@ -467,7 +390,7 @@ resourcesRouter.get('/', async (req, res) => {
  * IMPORTANT: Must be defined LAST among GET routes to prevent conflicts
  * (Otherwise "search", "popular", etc. would be interpreted as IDs)
  * 
- * URL params: id (MongoDB ObjectId)
+ * URL params: id (24-hex resource id). Called with navigator.sendBeacon.
  */
 resourcesRouter.get('/:id', async (req, res) => {
   try {
@@ -498,9 +421,9 @@ resourcesRouter.get('/:id', async (req, res) => {
  * Increment the download counter for a resource
  * Call this endpoint when a user downloads a resource
  * 
- * URL params: id (MongoDB ObjectId)
+ * URL params: id (24-hex resource id). Called with navigator.sendBeacon.
  */
-resourcesRouter.post('/:id/download', async (req, res) => {
+resourcesRouter.post('/:id/download', downloadLimiter, async (req, res) => {
   try {
     const success = await incrementDownloadCount(req.params.id);
     

@@ -5,9 +5,9 @@ import { getCourses, submitResource } from '../api/submitApi.js';
 // ============================================================================
 
 /**
- * Maximum allowed file size for uploads (150MB)
+ * Maximum allowed file size for uploads (1 GB, matches MAX_UPLOAD_BYTES on the server)
  */
-const MAX_FILE_SIZE = 150 * 1024 * 1024;
+const MAX_FILE_SIZE = 1024 * 1024 * 1024;
 
 /**
  * Redirect delay after successful submission (milliseconds)
@@ -651,7 +651,7 @@ async function compressFilesToZip(files, progressCallback) {
 
 /**
  * Handle form submission for resource upload
- * Validates input, compresses files if needed, uploads to R2, and submits metadata
+ * Validates input, compresses files if needed, uploads in chunks, and submits metadata
  * 
  * @param {Event} e - Form submit event
  */
@@ -720,13 +720,13 @@ async function handleSubmit(e) {
             
             // Validate file size
             if (fileToUpload.size > MAX_FILE_SIZE) {
-                throw new Error('File size exceeds 150MB limit. Please reduce file size.');
+                throw new Error('File size exceeds the 1 GB limit. Please reduce file size.');
             }
             
-            // Direct upload to R2 using presigned URL
-            finalFileUrl = await uploadFileDirectly(fileToUpload, submitBtn);
-            finalFileName = fileToUpload.name;
-            finalFileSize = fileToUpload.size;
+            const uploaded = await uploadFileDirectly(fileToUpload, submitBtn);
+            finalFileUrl = uploaded.fileUrl;
+            finalFileName = uploaded.fileName;
+            finalFileSize = uploaded.fileSize;
         } else {
             finalFileUrl = fileUrl;
             finalFileName = fileUrl.split('/').pop() || 'External File';
@@ -747,7 +747,6 @@ async function handleSubmit(e) {
                 year,
                 description: document.getElementById('submit-description').value || '',
                 tags: JSON.stringify(tags),
-                status: 'pending',
                 fileUrl: finalFileUrl,
                 fileName: finalFileName,
                 fileSize: finalFileSize
@@ -790,65 +789,68 @@ async function handleSubmit(e) {
 }
 
 /**
- * Upload file directly to Cloudflare R2 using presigned URL
- * Two-step process: 1) Get presigned URL from server, 2) Upload to R2
- * 
+ * Upload a file to the server in 8 MB chunks (see source/public/routes/uploadsRoute.js).
+ * Each chunk is a short request, so there is no request-size wall, and if the connection
+ * drops the upload resumes from the last chunk the server confirmed.
+ *
  * @param {File} file - File to upload
  * @param {HTMLElement} submitBtn - Submit button for status updates
- * @returns {Promise<string>} Public URL of uploaded file
+ * @returns {Promise<{fileUrl: string, fileName: string, fileSize: number}>}
  */
 async function uploadFileDirectly(file, submitBtn) {
-    try {
-        // Request presigned URL from server
-        submitBtn.textContent = 'Preparing upload...';
-        console.log('Requesting presigned URL for:', file.name, 'Type:', file.type);
-        
-        const presignedResponse = await fetch('/api/resources/presigned-url', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                fileName: file.name,
-                fileType: file.type || 'application/octet-stream'
-            })
-        });
-
-        console.log('Presigned response status:', presignedResponse.status);
-
-        if (!presignedResponse.ok) {
-            const error = await presignedResponse.json();
-            console.error('Presigned URL error:', error);
-            throw new Error(error.error || 'Failed to get upload URL');
+    submitBtn.textContent = 'Preparing upload...';
+    // 503 = the server is busy right now; wait as it asks and try again.
+    let start;
+    for (let attempt = 1; ; attempt++) {
+        try {
+            start = await postJson('/api/uploads', { fileName: file.name, size: file.size });
+            break;
+        } catch (error) {
+            if (error.status !== 503 || attempt >= 12) throw error;
+            submitBtn.textContent = 'Server busy, waiting to start upload...';
+            await new Promise((resolve) => setTimeout(resolve, 5000));
         }
-
-        const { uploadUrl, publicUrl } = await presignedResponse.json();
-        console.log('Got presigned URL, uploading to R2...');
-
-        // Upload file directly to R2
-        submitBtn.textContent = `Uploading ${formatFileSize(file.size)}...`;
-        const uploadResponse = await fetch(uploadUrl, {
-            method: 'PUT',
-            body: file,
-            headers: {
-                'Content-Type': file.type || 'application/octet-stream'
-            }
-        });
-
-        console.log('Upload response status:', uploadResponse.status);
-
-        if (!uploadResponse.ok) {
-            const errorText = await uploadResponse.text();
-            console.error('Upload failed:', errorText);
-            throw new Error('File upload failed: ' + uploadResponse.status);
-        }
-
-        console.log('Upload successful! Public URL:', publicUrl);
-        return publicUrl;
-    } catch (error) {
-        console.error('Upload error:', error);
-        throw new Error(error.message || 'Failed to upload file');
     }
+
+    let offset = 0;
+    let failures = 0;
+    while (offset < file.size) {
+        const response = await fetch(`/api/uploads/${start.id}?offset=${offset}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/octet-stream' },
+            body: file.slice(offset, offset + start.chunkSize)
+        }).catch(() => null);
+
+        // 200 = chunk stored, 409 = server already has a different amount: both report the true size
+        if (response && (response.ok || response.status === 409)) {
+            offset = (await response.json()).received;
+            failures = 0;
+        } else if (response && response.status < 500 && response.status !== 429) {
+            const error = await response.json().catch(() => ({}));
+            throw new Error(error.error || `Upload failed (${response.status})`);
+        } else {
+            // Network drop, rate limit or server hiccup: wait and retry the same chunk
+            if (++failures > 30) throw new Error('Upload keeps failing. Please check your connection and try again.');
+            submitBtn.textContent = `Connection lost, retrying... ${Math.floor(offset / file.size * 100)}%`;
+            await new Promise((resolve) => setTimeout(resolve, Math.min(2000 * failures, 15000)));
+            continue;
+        }
+        submitBtn.textContent = `Uploading ${formatFileSize(file.size)}... ${Math.floor(offset / file.size * 100)}%`;
+    }
+
+    submitBtn.textContent = 'Finishing upload...';
+    return postJson(`/api/uploads/${start.id}/complete`, { fileName: file.name });
+}
+
+async function postJson(url, body) {
+    const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw Object.assign(new Error(data.error || `Request failed (${response.status})`), { status: response.status });
+    return data;
 }
 
 // ============================================================================
