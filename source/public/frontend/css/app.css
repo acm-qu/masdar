@@ -251,8 +251,11 @@ body.bars-hidden .dock { transform: translateY(calc(var(--tabbar-h) + env(safe-a
 .home-hero h1 { display: flex; font-size: 56px; line-height: 1.1; font-weight: 600; }
 .home-hero h1 .wordmark { gap: 18px; }
 .home-hero h1 .margin { height: 53px; }
-.home-intro { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.home-hero .hint { font-size: 18px; line-height: 28px; color: var(--ink-2); text-wrap: balance; }
+/* Logo and description read as one group (16px apart); the search field sits clearly apart
+   (40px), so the eye goes title → what to type → where to type it. */
+.home-hero { gap: 40px; }
+.home-intro { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.home-hero .hint { max-width: 42em; margin: 0; font-size: 18px; line-height: 28px; color: var(--ink-2); text-align: center; text-wrap: balance; }
 .home-hero .hint .code { font-size: 17px; }
 .home-hero form { width: 100%; max-width: 680px; }
 .home-lists {
@@ -288,7 +291,7 @@ body.bars-hidden .dock { transform: translateY(calc(var(--tabbar-h) + env(safe-a
   .home-hero form {
     margin-top: max(176px, calc((100svh - 72px - var(--tabbar-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 2 - 29px));
   }
-  .home-intro { position: absolute; inset-inline: 24px; bottom: calc(58px + 28px); } /* field height + gap */
+  .home-intro { position: absolute; inset-inline: 24px; bottom: calc(58px + 32px); } /* field height + gap */
   /* The empty space above the wordmark holds the eight-point lattice motif, from the very top
      of the screen (behind the top bar) down to the title, where it fades out. js/views/home.js
      sets --pattern-top (how far the hero starts below the top of the page) and --pattern-h
@@ -308,7 +311,8 @@ body.bars-hidden .dock { transform: translateY(calc(var(--tabbar-h) + env(safe-a
   .home-hero h1 { font-size: 44px; }
   .home-hero h1 .wordmark { gap: 14px; }
   .home-hero h1 .margin { height: 42px; }
-  .home-hero .hint { font-size: 16px; line-height: 24px; }
+  .home-intro { gap: 12px; }
+  .home-hero .hint { max-width: 30em; font-size: 16px; line-height: 24px; }
   :root[lang="ar"] .home-hero .hint { line-height: 28px; }
   .home-hero kbd { display: none; }
   .home-hero .search-field.big { height: 58px; border-radius: 16px; font-size: 17px; padding: 0 16px 0 18px; }
@@ -646,12 +650,12 @@ dialog.sheet.closing, dialog.sheet.closing::backdrop { animation: m-fade var(--t
 .field-row .code-field { flex: 0 1 150px; }
 .field-row .year-field { flex: 0 1 110px; }
 .field-row .grow { flex: 1 1 160px; }
-.hint { min-height: 20px; margin-top: -8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: var(--small-size); line-height: var(--small-lh); color: var(--ink-2); }
-.hint[data-tone="ok"] { flex-wrap: nowrap; align-items: flex-start; }
-.hint[data-tone="ok"] svg { flex: none; margin-top: 2px; color: var(--success); }
-.hint[data-tone="ok"] > span { flex: 1 1 auto; min-width: 0; }
-.hint[data-tone="warn"] { color: var(--warning); }
-.hint a { font-weight: 500; }
+.field-hint { min-height: 20px; margin-top: -8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: var(--small-size); line-height: var(--small-lh); color: var(--ink-2); }
+.field-hint[data-tone="ok"] { flex-wrap: nowrap; align-items: flex-start; }
+.field-hint[data-tone="ok"] svg { flex: none; margin-top: 2px; color: var(--success); }
+.field-hint[data-tone="ok"] > span { flex: 1 1 auto; min-width: 0; }
+.field-hint[data-tone="warn"] { color: var(--warning); }
+.field-hint a { font-weight: 500; }
 .form-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 8px; }
 .form-actions.start { justify-content: flex-start; flex-wrap: wrap; }
 .form-actions .btn-primary { min-width: 160px; }

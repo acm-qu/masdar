@@ -40,7 +40,7 @@ export async function render({ query }) {
             <datalist id="course-options">
               ${[...known.values()].map((c) => html`<option value="${c.code}">${c.name}</option>`)}
             </datalist>
-            <p id="course-hint" class="hint" aria-live="polite"></p>
+            <p id="course-hint" class="field-hint" aria-live="polite"></p>
 
             <h2 class="group-label details-label">${t('submit.details')}</h2>
             <label class="field"><span class="label">${t('submit.fileTitle')}</span>
