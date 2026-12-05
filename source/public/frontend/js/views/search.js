@@ -3,9 +3,9 @@ import { icon, chevron } from '../icons.js';
 import { t, plural, typeLabel, fileSize, relativeDay } from '../i18n.js';
 import { href } from '../router.js';
 import { loadCourses, catalogue, normCode, prettyCode } from '../data.js';
-import { currentCollege } from '../collegePicker.js';
-import { collegeName } from '../qu.js';
-import { setCollege } from '../store.js';
+import { currentCollege, currentMajor } from '../collegePicker.js';
+import { collegeName, departmentName } from '../qu.js';
+import { setCollege, setMajor } from '../store.js';
 import { code, downloadButton } from '../components.js';
 
 // Search courses and files as you type, entirely in the browser against the static index.
@@ -19,8 +19,10 @@ const MAX_COURSES = 8;
 const MAX_FILES = 40;
 
 export async function render({ query }) {
-  const college = currentCollege(await loadCourses()); // chosen on Home
-  const { courses, files } = await catalogue(college);
+  const all = await loadCourses();
+  const college = currentCollege(all); // chosen on Home
+  const major = currentMajor(all);
+  const { courses, files } = await catalogue(college, major);
   const byCode = new Map(courses.map((c) => [normCode(c.courseCode), c]));
   const sort = query.get('sort');
   let q = query.get('q') || '';
@@ -37,7 +39,7 @@ export async function render({ query }) {
         </div>
         <a class="cancel" href="${href('/')}" data-cancel>${t('common.cancel')}</a>
       </form>
-      ${college ? html`<p class="filter-note">${t('search.inCollege', { college: collegeName(college) })}
+      ${college ? html`<p class="filter-note">${t('search.inCollege', { college: major ? departmentName(major, college) : collegeName(college) })}
         <button type="button" class="text-btn" data-all-colleges>${t('search.allColleges')}</button></p>` : ''}
       <div id="search-results" class="results" aria-live="polite"></div>
     </div>`;
@@ -46,6 +48,7 @@ export async function render({ query }) {
     const input = root.querySelector('input[name="q"]');
     root.querySelector('[data-all-colleges]')?.addEventListener('click', () => {
       setCollege(null);
+      setMajor(null);
       dispatchEvent(new PopStateEvent('popstate')); // re-render this page without the filter
     });
     const out = root.querySelector('#search-results');

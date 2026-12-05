@@ -282,6 +282,7 @@ body.bars-hidden .dock { transform: translateY(calc(var(--tabbar-h) + env(safe-a
 .home-hero .hint { max-width: 42em; margin: 0; font-size: 18px; line-height: 28px; color: var(--ink-2); text-align: center; text-wrap: balance; }
 .home-hero .hint .code { font-size: 17px; }
 .home-hero form { width: 100%; max-width: 680px; }
+.hero-search { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 40px; }
 .home-lists {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
   gap: 48px 64px; align-items: start; padding-top: 64px;
@@ -778,7 +779,8 @@ dialog.sheet.closing, dialog.sheet.closing::backdrop { animation: m-fade var(--t
 @media (min-width: 720px) { .search-mini .typeahead { min-width: 460px; } } /* the top-bar field is narrow */
 
 /* ---------- college filter under Home's search (js/collegePicker.js) ---------- */
-.college-picker { position: relative; display: flex; justify-content: center; margin-top: -24px; } /* sits 16px under the field */
+.pickers { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: -24px; } /* 16px under the field */
+.college-picker { position: relative; display: flex; justify-content: center; }
 .cp-button {
   min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px 0 16px; border-radius: 999px; cursor: pointer;
   border: 1px solid var(--rule-strong); background: var(--surface); color: var(--ink); font: inherit; font-size: 15px;
@@ -809,9 +811,11 @@ dialog.sheet.closing, dialog.sheet.closing::backdrop { animation: m-fade var(--t
 .cp-skel { width: 168px; height: 44px; border-radius: 999px; }
 .filter-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 16px; padding: 10px 14px; border-radius: var(--radius-2); background: var(--accent-tint); color: var(--ink); font-size: var(--small-size); }
 @media (max-width: 719px) {
-  .college-picker { margin-top: 16px; }
-  /* The wordmark and hint hang above the field: field (58) + gap (32) + picker (16 + 44). */
-  .home-intro { bottom: calc(58px + 32px + 60px); }
+  .pickers { margin-top: 16px; }
+  /* The wordmark and hint hang 32px above the field itself, whatever sits below it. */
+  .hero-search { display: block; position: relative; margin-top: max(176px, calc((100svh - 72px - var(--tabbar-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 2 - 29px)); }
+  .home-hero .hero-search form { margin-top: 0; }
+  .home-intro { inset-inline: 0; bottom: calc(100% + 32px); }
 }
 
 /* ---------- custom dropdowns in place of <select> (js/dropdown.js) ---------- */

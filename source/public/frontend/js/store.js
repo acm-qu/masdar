@@ -23,6 +23,8 @@ export const getLang = () => read('lang', null);            // 'en' | 'ar' | nul
 export const setLangPref = (v) => write('lang', v);
 export const getCollege = () => read('college', null);       // filter for Home and search, null = all
 export const setCollege = (v) => write('college', v || null);
+export const getMajor = () => read('major', null);           // department within the college, null = all
+export const setMajor = (v) => write('major', v || null);
 
 export const savedCodes = () => read('saved', []);
 export const isSaved = (code) => savedCodes().includes(code);

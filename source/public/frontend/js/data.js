@@ -28,11 +28,11 @@ export const loadFiles = () => getJson('/data/files.json');
 export const loadCourse = (code) => getJson(`/data/course/${encodeURIComponent(normCode(code))}.json`)
   .then((d) => ({ ...d, course: named(d.course) }));
 
-// The catalogue, optionally narrowed to one college (files take their college from their course).
-export async function catalogue(college = null) {
+// The catalogue, optionally narrowed to one college and major (files take both from their course).
+export async function catalogue(college = null, major = null) {
   const [courses, files] = await Promise.all([loadCourses(), loadFiles()]);
   if (!college) return { courses, files };
-  const mine = courses.filter((c) => c.college === college);
+  const mine = courses.filter((c) => c.college === college && (!major || c.department === major));
   const codes = new Set(mine.map((c) => normCode(c.courseCode)));
   return { courses: mine, files: files.filter((f) => codes.has(normCode(f.code))) };
 }

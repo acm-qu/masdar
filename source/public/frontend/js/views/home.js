@@ -3,7 +3,7 @@ import { icon } from '../icons.js';
 import { t } from '../i18n.js';
 import { href } from '../router.js';
 import { catalogue, loadCourses } from '../data.js';
-import { collegePicker, currentCollege, mountCollegePicker } from '../collegePicker.js';
+import { collegePicker, currentCollege, currentMajor, mountCollegePicker } from '../collegePicker.js';
 import { stagger } from '../motion.js';
 import { wordmark, footer } from '../shell.js';
 import { fileRow, sectionHead } from '../components.js';
@@ -16,9 +16,9 @@ import { fileRow, sectionHead } from '../components.js';
 const LIST = 5;
 
 export async function render() {
-  const college = currentCollege(await loadCourses());
-  const { courses, files } = await catalogue(college);
-  const all = college ? await loadCourses() : courses;
+  const all = await loadCourses();
+  const college = currentCollege(all);
+  const { files } = await catalogue(college, currentMajor(all));
 
   const content = html`
     ${hero(collegePicker(all))}
@@ -30,12 +30,13 @@ export async function render() {
       </div>
     </div>`;
 
-  // Picking a college re-renders just the two lists.
+  // Picking a college or major re-renders just the two lists.
   const mountAll = (root) => {
     mount(root);
-    mountCollegePicker(root, async (c) => {
+    mountCollegePicker(root, all, async () => {
+      const c = currentCollege(all);
       const box = root.querySelector('.home-lists');
-      box.innerHTML = String(lists((await catalogue(c)).files, c));
+      box.innerHTML = String(lists((await catalogue(c, currentMajor(all))).files, c));
       stagger(box);
     });
   };
@@ -85,7 +86,7 @@ export function sizePattern(root) {
   if (!hero || !intro || !('ResizeObserver' in window)) return;
   const fit = () => {
     hero.style.setProperty('--pattern-top', `${Math.max(0, hero.getBoundingClientRect().top + window.scrollY)}px`);
-    hero.style.setProperty('--pattern-h', `${Math.max(0, intro.offsetTop - 8)}px`);
+    hero.style.setProperty('--pattern-h', `${Math.max(0, intro.getBoundingClientRect().top - hero.getBoundingClientRect().top - 8)}px`);
   };
   sizer = new ResizeObserver(fit); // also catches the web font arriving and the hint rewrapping
   sizer.observe(hero);
@@ -97,6 +98,7 @@ export function sizePattern(root) {
 export function hero(picker = '') {
   return html`
     <section class="home-hero" aria-label="${t('search.label')}">
+      <div class="hero-search">
       <div class="home-intro">
         <h1>${wordmark()}</h1>
         <p class="hint">${hint()}</p>
@@ -108,6 +110,7 @@ export function hero(picker = '') {
           <kbd aria-hidden="true" dir="ltr">⌘K</kbd>
         </div>
       </form>
+      </div>
       ${picker}
     </section>`;
 }

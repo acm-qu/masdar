@@ -4,7 +4,7 @@ import { sectionHead } from './components.js';
 import { hero, sizePattern } from './views/home.js';
 import { href } from './router.js';
 import { icon } from './icons.js';
-import { savedCodes } from './store.js';
+import { savedCodes, getCollege } from './store.js';
 
 // Loading placeholders, one per page. Each uses the page's own layout classes, so it lines up
 // with the real page on phone, tablet and desktop, and shows straight away whatever needs no
@@ -56,7 +56,7 @@ export const courseMain = () => html`
 
 const SKELETONS = {
   home: () => html`
-    ${hero(html`<div class="college-picker"><span class="skel cp-skel"></span></div>`)}
+    ${hero(html`<div class="pickers"><span class="skel cp-skel"></span>${getCollege() ? html`<span class="skel cp-skel"></span>` : ''}</div>`)}
     <div class="page"><div class="home-lists">
       <section class="section">
         ${sectionHead({ id: 'sk-top', title: t('home.mostDownloaded'), sub: t('home.allTime'), more: `${href('/search')}?sort=downloads`, moreLabel: t('home.seeAllTop') })}
