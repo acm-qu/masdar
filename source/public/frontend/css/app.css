@@ -813,3 +813,33 @@ dialog.sheet.closing, dialog.sheet.closing::backdrop { animation: m-fade var(--t
   /* The wordmark and hint hang above the field: field (58) + gap (32) + picker (16 + 44). */
   .home-intro { bottom: calc(58px + 32px + 60px); }
 }
+
+/* ---------- custom dropdowns in place of <select> (js/dropdown.js) ---------- */
+.dd { position: relative; width: 100%; }
+.dd-native { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; } /* kept for forms and validation */
+.dd-button {
+  width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 0 12px 0 14px; border: 1px solid var(--rule-strong); border-radius: var(--radius-2); cursor: pointer;
+  background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; text-align: start;
+  transition: border-color var(--t-fast) var(--ease);
+}
+.dd-button.placeholder .dd-value { color: var(--ink-3); }
+.dd-button:hover { border-color: var(--ink-2); }
+.dd-button[aria-expanded="true"], .dd-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--ink); }
+.dd-button:disabled { opacity: .55; cursor: not-allowed; }
+.dd-value { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dd-caret { display: flex; color: var(--ink-3); transform: rotate(90deg); transition: transform var(--t-mid) var(--ease); }
+.dd-button[aria-expanded="true"] .dd-caret { transform: rotate(-90deg); }
+.dd-list {
+  position: absolute; z-index: 50; top: calc(100% + 4px); inset-inline-start: 0; min-width: 100%; width: max-content; max-width: min(420px, calc(100vw - 32px));
+  max-height: 300px; overflow-y: auto; margin: 0; padding: 6px; list-style: none; border-radius: var(--radius-3);
+  background: var(--surface); border: 1px solid var(--rule); box-shadow: 0 12px 32px rgb(29 24 20 / .14);
+  outline: 1px solid var(--float-border); outline-offset: -1px; animation: m-fade-up var(--t-fast) var(--ease) both;
+}
+.dd-list [role="option"] { min-height: 44px; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: var(--radius-2); cursor: pointer; font-size: 15px; }
+.dd-list [role="option"].active, .dd-list [role="option"]:hover { background: var(--sunken); }
+.dd-list [role="option"][aria-selected="true"] { font-weight: 600; }
+.dd-list [aria-disabled="true"] { opacity: .5; cursor: default; }
+.dd-name { flex: 1 1 auto; }
+.dd-check { display: flex; color: var(--accent); visibility: hidden; }
+.dd-list [aria-selected="true"] .dd-check { visibility: visible; }

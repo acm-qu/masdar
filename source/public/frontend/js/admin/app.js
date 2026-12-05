@@ -5,6 +5,7 @@ import { openSheet, toast } from '../sheet.js';
 import { stagger, replay } from '../motion.js';
 import { COLLEGES, departmentName } from '../qu.js';
 import { getTheme, setTheme } from '../store.js';
+import '../dropdown.js';
 
 // Moderator console at /admin (English only). Everything goes through /api/admin, which checks
 // the httpOnly session cookie; a 401 anywhere shows the sign-in form.

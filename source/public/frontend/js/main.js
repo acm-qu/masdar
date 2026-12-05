@@ -8,6 +8,7 @@ import * as store from './store.js';
 import { countDownload } from './data.js';
 import { skeleton, afterSkeleton } from './skeleton.js';
 import './typeahead.js';
+import './dropdown.js';
 
 // App entry: routing, page transitions, theme and language, and the shared interactions.
 
